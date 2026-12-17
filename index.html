@@ -5891,7 +5891,7 @@ three/build/three.module.js:
      프로그램에는 들어있지 않다.
      ================================================================ -->
 <button id="fp3-btn" class="btn" style="position:fixed;right:14px;bottom:14px;z-index:900;border-color:#2f5d50;color:#2f5d50;font-weight:700;background:#fff;border-radius:10px;padding:10px 16px;box-shadow:0 2px 10px rgba(0,0,0,.25);cursor:pointer;font-size:14px" title="지금 선택된 주택 모델의 평면도를 자유롭게 편집하고 방별 면적을 바로 계산합니다">&#127959; 평면도 편집</button>
-<div id="fp3-version-badge" style="position:fixed;left:8px;bottom:6px;z-index:900;font:11px/1.3 'Pretendard',system-ui,sans-serif;color:#888;background:rgba(255,255,255,.75);padding:2px 6px;border-radius:5px;pointer-events:none" title="V7 TEST 패키지 버전/빌드 정보 (운영 프로그램과 무관)">SEUM_3D_STUDIO_V7_TEST v0.6.3 태블릿 · 빌드 일시 미상</div>
+<div id="fp3-version-badge" style="position:fixed;left:8px;bottom:6px;z-index:900;font:11px/1.3 'Pretendard',system-ui,sans-serif;color:#888;background:rgba(255,255,255,.75);padding:2px 6px;border-radius:5px;pointer-events:none" title="V7 TEST 패키지 버전/빌드 정보 (운영 프로그램과 무관)">SEUM_3D_STUDIO_V7_TEST v0.6.4 태블릿 · 빌드 일시 미상</div>
 <div id="fp3-overlay" style="position:fixed;inset:0;z-index:999;background:#f5f3ef;flex-direction:column;display:none">
   <div style="flex:none;height:60px;display:flex;align-items:center;gap:16px;padding:0 20px;background:#fff;color:#1d1d1b;font:15px/1.4 'Pretendard','Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;border-bottom:1px solid #e4dfd6">
     <b style="font-size:19px;letter-spacing:-.01em">평면도 편집 <span style="color:#2f5d50">· 면적 계산</span></b>
@@ -6390,6 +6390,118 @@ function fp3SendFinishAssets() {
     q('.sl-lay button[data-l="hyb"]').forEach(hide);               // 위성+지명 숨김 (위성사진·지적도·일반지도만)
   }
   tidySite(); setTimeout(tidySite,800); setInterval(tidySite,700);
+})();
+</script>
+<style id="seum-v064-v3drag">
+  #sitepanel .sp-kv{grid-template-columns:auto 1fr!important}
+  #sitepanel .sp-kv>span{white-space:nowrap}
+  #sitepanel .sp-kv>b{text-align:right;word-break:keep-all;overflow-wrap:anywhere}
+  #v3rotbar{position:absolute;left:50%;bottom:92px;white-space:nowrap;transform:translateX(-50%);display:flex;gap:12px;align-items:center;z-index:30;
+    background:rgba(255,255,255,.94);padding:10px 14px;border-radius:22px;box-shadow:0 6px 24px rgba(0,0,0,.18);font-family:inherit}
+  #v3rotbar button{font:inherit;font-size:19px;font-weight:800;min-height:58px;padding:0 22px;border-radius:16px;border:1.5px solid #d8d2c6;background:#fff;color:#1d1d1b;
+    white-space:nowrap;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer}
+  #v3rotbar button.pri{background:#2f5d50;color:#fff;border-color:#2f5d50}
+  #v3rotbar .lab{font-size:15px;color:#6f6a62;line-height:1.3;text-align:center;white-space:nowrap}
+  #v3toast{position:absolute;left:50%;top:84px;transform:translateX(-50%);background:rgba(29,29,27,.86);color:#fff;font-size:17px;font-weight:700;
+    padding:10px 18px;border-radius:14px;z-index:31;pointer-events:none;opacity:0;transition:opacity .25s}
+  #v3toast.show{opacity:1}
+</style>
+<script id="seum-v064-v3drag-js">
+// [v0.6.4] 대지 배치 3D 화면: 집을 손가락으로 끌어 옮기고, 큰 버튼으로 돌리기.
+// kiosk.js는 손대지 않음 -- 장면은 window.__shp(그림자 바닥)의 부모, 카메라는 scene.onBeforeRender로 얻는다.
+(function(){
+  var st={cam:null,scene:null,center:null,drag:null,reopenT:0,lastOpen:null};
+  function wrapOpen(){
+    var _open=window.open3D; if(typeof _open!=='function'||_open.__seum) return false;
+    var w=async function(n){ st.center=n&&n.center?[n.center[0],n.center[1]]:null; st.lastOpen=n; var r=await _open.apply(this,arguments); hook(); return r; };
+    w.__seum=1; window.open3D=w; return true;
+  }
+  wrapOpen(); setInterval(wrapOpen,1000);
+  function hook(){
+    var shp=window.__shp; if(!shp||!shp.parent) return;
+    st.scene=shp.parent;
+    if(!st.scene.__seumHooked){ st.scene.__seumHooked=1; var prev=st.scene.onBeforeRender;
+      st.scene.onBeforeRender=function(r,sc,cam){ st.cam=cam; if(prev) try{prev.apply(this,arguments);}catch(e){} }; }
+    ensureUI();
+  }
+  function house(){ if(!st.scene||!window.__shp) return null; var ch=st.scene.children, i=ch.indexOf(window.__shp); return i>=0?ch[i+1]:null; }
+  function plinth(){ if(!st.scene) return null; var h=house(); for(var i=st.scene.children.length-1;i>=0;i--){var c=st.scene.children[i]; if(c.isMesh&&c!==window.__shp&&c.geometry&&c.geometry.type==='BoxGeometry') return c;} return null; }
+  function groundHit(ev){
+    var cam=st.cam, host=document.getElementById('v3d'); if(!cam||!host) return null;
+    var cv=host.querySelector('canvas.v3-gl')||host.querySelector('canvas'); var rc=cv.getBoundingClientRect();
+    var nx=((ev.clientX-rc.left)/rc.width)*2-1, ny=-((ev.clientY-rc.top)/rc.height)*2+1;
+    var v=cam.position.clone().set(nx,ny,0.5).unproject(cam), o=cam.position;
+    var dx=v.x-o.x, dy=v.y-o.y, dz=v.z-o.z; if(Math.abs(dy)<1e-6) return null;
+    var h=house(), y0=h?h.position.y:0, t=(y0-o.y)/dy; if(t<=0) return null;
+    return [o.x+dx*t, o.z+dz*t];
+  }
+  function onHouse(p){
+    var h=house(), S=window.__SITE; if(!h||!p) return false;
+    var w=(S&&S.top&&S.top.w)||10, d=(S&&S.top&&S.top.h)||10, th=h.rotation.y;
+    var dx=p[0]-h.position.x, dz=p[1]-h.position.z;
+    var lx=dx*Math.cos(th)-dz*Math.sin(th), lz=dx*Math.sin(th)+dz*Math.cos(th);
+    return Math.abs(lx)<=w/2+1.2 && Math.abs(lz)<=d/2+1.2;
+  }
+  function toast(t,ms){ var e=document.getElementById('v3toast'); if(!e) return; e.textContent=t; e.classList.add('show'); clearTimeout(e._t); e._t=setTimeout(function(){e.classList.remove('show');},ms||1800); }
+  // 3D에서 옮긴 자리를 지도(2D) 쪽 집 위치에 반영 → 경계까지 거리·'땅 밖으로 나감' 다시 계산
+  function syncTo2D(){
+    var h=house(), S=window.__SITE, L=window.__L; if(!h||!S||!L||!st.center) return;
+    var lat0=st.center[0], lon0=st.center[1], s=110540, r=111320*Math.cos(lat0*Math.PI/180);
+    S.hpos=L.latLng(lat0-h.position.z/s, lon0+h.position.x/r);
+    if(window.siteRot) window.siteRot(0);
+  }
+  // 손을 떼면 그 자리를 새 중심으로 3D를 다시 맞춘다 (지형 높이·기초를 새 자리에 맞추기 위해), 보는 각도는 유지
+  function reopen(){
+    var S=window.__SITE, cam=st.cam, h=house(); if(!S||!S.hpos||!window.site3D) return;
+    var off=cam&&h?[cam.position.x-h.position.x, cam.position.y, cam.position.z-h.position.z]:null;
+    Promise.resolve(window.site3D()).then(function(){
+      setTimeout(function(){ if(off&&st.cam){ st.cam.position.set(off[0],off[1],off[2]); } toast('이 자리에 놓았어요',1400); },60);
+    });
+  }
+  function down(ev){
+    if(document.getElementById('v3d').hidden) return;
+    if(ev.target.closest && ev.target.closest('button,.v3bar,#v3rotbar')) return;
+    if(st.drag) { ev.stopPropagation(); return; }
+    var p=groundHit(ev); if(!onHouse(p)) return;
+    var h=house(); ev.stopPropagation(); ev.preventDefault();
+    st.drag={id:ev.pointerId, off:[h.position.x-p[0], h.position.z-p[1]], moved:false};
+    var pl=plinth(); if(pl) pl.visible=false;
+    clearTimeout(st.reopenT);
+  }
+  function move(ev){
+    if(!st.drag||ev.pointerId!==st.drag.id) return; ev.stopPropagation(); ev.preventDefault();
+    var p=groundHit(ev); if(!p) return; var h=house();
+    h.position.x=p[0]+st.drag.off[0]; h.position.z=p[1]+st.drag.off[1]; st.drag.moved=true;
+  }
+  function up(ev){
+    if(!st.drag||ev.pointerId!==st.drag.id) return; ev.stopPropagation();
+    var moved=st.drag.moved; st.drag=null;
+    if(!moved){ var pl=plinth(); if(pl) pl.visible=true; toast('집을 누른 채로 끌면 옮겨져요'); return; }
+    syncTo2D(); toast('자리 맞추는 중…',900);
+    st.reopenT=setTimeout(reopen,250);
+  }
+  window.addEventListener('pointerdown',down,true);
+  window.addEventListener('pointermove',move,true);
+  window.addEventListener('pointerup',up,true);
+  window.addEventListener('pointercancel',up,true);
+  // 큰 돌리기 버튼: 한 번 누르면 5°, 누르고 있으면 계속 돌아감
+  function holdBtn(b,step){
+    var t=0,iv=0;
+    function stop(){clearTimeout(t);clearInterval(iv);t=iv=0;}
+    b.addEventListener('pointerdown',function(e){ e.preventDefault(); e.stopPropagation(); if(window.v3Rot) window.v3Rot(step);
+      t=setTimeout(function(){ iv=setInterval(function(){ if(window.v3Rot) window.v3Rot(step); },90); },380); });
+    ['pointerup','pointerleave','pointercancel'].forEach(function(k){ b.addEventListener(k,stop); });
+  }
+  function ensureUI(){
+    var host=document.getElementById('v3d'); if(!host||document.getElementById('v3rotbar')) return;
+    var bar=document.createElement('div'); bar.id='v3rotbar';
+    bar.innerHTML='<button id="v3rl">⟲ 왼쪽</button><div class="lab">집을 손가락으로<br>끌어서 옮기세요</div><button id="v3rr">오른쪽 ⟳</button><button class="pri" id="v3south">☀ 남쪽 보게</button>';
+    host.appendChild(bar);
+    var t=document.createElement('div'); t.id='v3toast'; host.appendChild(t);
+    holdBtn(document.getElementById('v3rl'),-5); holdBtn(document.getElementById('v3rr'),5);
+    document.getElementById('v3south').onclick=function(){ if(window.v3SetRot) window.v3SetRot(0); };
+    var hint=host.querySelector('.v3hint'); if(hint) hint.textContent='집을 끌면 옮겨지고, 빈 곳을 끌면 화면이 돌아가요 · 두 손가락으로 확대';
+  }
 })();
 </script>
 
