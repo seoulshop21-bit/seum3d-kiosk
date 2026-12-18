@@ -1,0 +1,122 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SEUM 3D STUDIO · 브이월드 3D 지도 배치 테스트</title>
+<script>document.write('<script type="text/javascript" src="https://map.vworld.kr/js/webglMapInit.js.do?version=3.0&apiKey='+encodeURIComponent(new URLSearchParams(location.search).get("key")||"")+'"><\/script>')</script>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;font-family:'Pretendard','Malgun Gothic',system-ui,sans-serif}
+#vmap{position:absolute;inset:0}
+.bar{position:absolute;left:14px;top:14px;right:14px;z-index:50;display:flex;gap:8px;flex-wrap:wrap;pointer-events:none}.bar>*{pointer-events:auto}
+.bar .sp{flex:1}
+button{font:inherit;font-size:15px;font-weight:700;padding:11px 14px;border-radius:12px;border:0;background:#fff;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.25);white-space:nowrap}
+button.on{background:#1d1d1b;color:#fff}button.p{background:#2f5d50;color:#fff}
+.info{position:absolute;left:14px;bottom:18px;z-index:50;background:rgba(0,0,0,.65);color:#fff;font-size:14px;padding:9px 14px;border-radius:10px;max-width:60%}
+#log{position:absolute;right:14px;bottom:18px;z-index:50;background:rgba(255,255,255,.9);font-size:12px;padding:8px 10px;border-radius:8px;max-width:38%;white-space:pre-wrap;color:#555}
+</style></head><body>
+<div id="vmap"></div>
+<div class="bar"><button onclick="parent.postMessage({type:'vw-close'},'*')">← 배치로 돌아가기</button>
+<button onclick="rot(-15)">⟲ 15°</button><button onclick="rot(15)">⟳ 15°</button>
+<button onclick="fixAxis(90)" title="데크 방향이 2D 배치와 다르면 눌러 맞추세요">방향 보정 90°</button><button onclick="bright(-0.3)">집 어둡게</button><button onclick="bright(0.3)">집 밝게</button><span class="sp"></span>
+<button data-t="9" onclick="sunAt(9,this)">오전 9시</button><button data-t="12" onclick="sunAt(12,this)">정오</button><button data-t="15" class="on" onclick="sunAt(15,this)">오후 3시</button><button data-t="17" onclick="sunAt(17,this)">오후 5시</button>
+<button class="p" onclick="lookHouse()">집 보기</button></div>
+<div class="info" id="info">브이월드 3D 지도를 불러오는 중…</div>
+<div id="log"></div>
+<script>
+const LOG=(t)=>{document.getElementById('log').textContent=(t+'\n'+document.getElementById('log').textContent).slice(0,800)};
+window.onerror=(m)=>LOG('오류: '+m);
+// 2D 배치 페이지에서 넘어온 값 (#{"lat":..,"lon":..,"ang":..,"ring":[[lat,lon],..]})
+let P={lat:37.5917,lon:127.0166,ang:0,ring:[]};
+try{if(location.hash.length>2)P=Object.assign(P,JSON.parse(decodeURIComponent(location.hash.slice(1))));}catch(e){LOG('위치값 오류')}
+let OFF=0,HOUR=15;
+const ST=()=>{if(!P.tv)parent.postMessage({type:'vw-state',s:{ang:P.ang,off:OFF,lb:LB,h:HOUR}},'*');};   // 모델 축 보정(도)
+let map,C,V,ent=null;
+function start(){
+  if(typeof vw==='undefined'){document.getElementById('info').textContent='브이월드 3D 지도를 불러오지 못했어요 (인증키·인터넷 확인)';return;}
+  map=new vw.Map();
+  map.setOption({mapId:'vmap',initPosition:new vw.CameraPosition(new vw.CoordZ(P.lon,P.lat-0.0016,260),new vw.Direction(0,-35,0)),logo:true,navigation:true});
+  map.start();
+  const t0=Date.now();(function wait(){ if(window.ws3d&&ws3d.viewer&&ws3d.common){setup();} else if(Date.now()-t0<30000) setTimeout(wait,300); else {document.getElementById('info').textContent='3D 지도 엔진을 찾지 못했어요';LOG('ws3d 없음');} })();
+}
+function setup(){
+  // Cesium 기능은 window.Cesium 또는 ws3d.common 에 있음 → 둘 다 확인
+  const cands=[window.Cesium,ws3d.common].filter(Boolean);
+  C=cands.find(x=>x.HeightReference&&x.Cartesian3)||cands.find(x=>x.Cartesian3)||ws3d.common;
+  V=ws3d.viewer; LOG('3D 지도 준비됨 · 엔진 '+(C===window.Cesium?'Cesium':'ws3d.common')+(C.HeightReference?'':' (땅 붙이기 없음 → 높이 직접 계산)'));
+  try{if(C.ShadowMode)V.shadows=true;V.scene.globe.enableLighting=true;if(V.setting)V.setting.useSunLighting=true;}catch(e){LOG('그림자 설정 실패')}
+  // 집 모델
+  const url=URL.createObjectURL(new Blob([window.__GLBBUF],{type:'model/gltf-binary'}));
+  const mdl={uri:url,minimumPixelSize:0};
+  if(C.ShadowMode)mdl.shadows=C.ShadowMode.ENABLED;
+  if(C.HeightReference)mdl.heightReference=C.HeightReference.CLAMP_TO_GROUND;   // 땅에 붙이기 (가능하면)
+  // 주변 사진 건물보다 어둡게 나오는 것 보정 (빛 세기 올림)
+  try{mdl.lightColor=new C.Cartesian3(2.4,2.35,2.25);}catch(e){}
+  ent=V.entities.add({position:C.Cartesian3.fromDegrees(P.lon,P.lat,0),orientation:ori(),model:mdl,show:false});
+  try{V.scene.globe.depthTestAgainstTerrain=true;}catch(e){}
+  groundIt();
+  // 땅 경계
+  if(P.ring&&P.ring.length){const flat=[];P.ring.forEach(([la,lo])=>flat.push(lo,la));flat.push(P.ring[0][1],P.ring[0][0]);
+    try{V.entities.add({polyline:{positions:C.Cartesian3.fromDegreesArray(flat),width:5,material:C.Color.fromCssColorString('#ffd34d'),clampToGround:true}});}catch(e){LOG('경계선 표시 실패: '+e.message)}}
+  sunAt(15);
+  document.getElementById('info').textContent='마우스로 돌려 보세요 · 위 버튼으로 집 방향과 햇빛 시간을 바꿀 수 있어요';
+  dualHook();
+
+}
+// 땅 높이를 직접 읽어 집을 지면에 앉힘 (지형 타일이 늦게 오면 몇 번 다시 시도)
+let gH=0,LB=2.4;
+async function groundIt(){
+  // 화면에 실제로 그려진 지형에 위에서 수직으로 광선을 쏴서 지면 높이를 구함 (지형 타일이 다 올라올 때까지 기다림)
+  const sky=C.Cartesian3.fromDegrees(P.lon,P.lat,6000), gnd=C.Cartesian3.fromDegrees(P.lon,P.lat,-500);
+  const dir=C.Cartesian3.normalize(C.Cartesian3.subtract(gnd,sky,new C.Cartesian3()),new C.Cartesian3());
+  let last=null;
+  for(let i=0;i<40;i++){
+    await new Promise(r=>setTimeout(r,500));
+    let h=null;
+    try{const hit=V.scene.globe.pick(new C.Ray(sky,dir),V.scene);if(hit)h=C.Cartographic.fromCartesian(hit).height;}catch(e){}
+    if(h==null)continue;
+    const loaded=V.scene.globe.tilesLoaded!==false;
+    if(last!=null&&Math.abs(h-last)<0.3&&loaded){gH=h;break;}
+    last=h; gH=h;
+  }
+  if(!C.HeightReference){ent.position=C.Cartesian3.fromDegrees(P.lon,P.lat,gH);}
+  ent.orientation=ori();ent.show=true;LOG('지면 높이 '+gH.toFixed(1)+'m (해발 기준 아님, 지도 기준)');lookHouse();
+}
+function ori(){const pos=C.Cartesian3.fromDegrees(P.lon,P.lat,gH);return C.Transforms.headingPitchRollQuaternion(pos,new C.HeadingPitchRoll(C.Math.toRadians(P.ang+OFF),0,0));}
+window.bright=(d)=>{LB=Math.max(0.6,Math.min(5,LB+d));if(ent&&ent.model)ent.model.lightColor=new C.Cartesian3(LB,LB*0.98,LB*0.94);LOG('집 밝기 '+LB.toFixed(1));ST();};
+window.rot=(d)=>{P.ang=(P.ang+d+360)%360;if(ent)ent.orientation=ori();ST();};
+window.fixAxis=(d)=>{OFF=(OFF+d+360)%360;if(ent)ent.orientation=ori();LOG('축 보정 '+OFF+'°');ST();};
+window.lookHouse=()=>{if(!ent||(P.tv&&TGT))return;
+  const dN=-34,dE=-12,up=24;   // 집 기준 남쪽 34m, 서쪽 12m, 위 24m
+  const lat=P.lat+dN/110540,lon=P.lon+dE/(111320*Math.cos(P.lat*Math.PI/180));
+  const head=Math.atan2(-dE,-dN), dist=Math.hypot(dN,dE);
+  V.camera.flyTo({destination:C.Cartesian3.fromDegrees(lon,lat,gH+up),orientation:{heading:head,pitch:-Math.atan2(up-2,dist),roll:0},duration:1.5});};
+window.sunAt=(h,btn)=>{if(!C)return;const d=new Date();d.setHours(h,0,0,0);const jd=C.JulianDate.fromDate(d);V.clock.currentTime=jd;V.clock.shouldAnimate=false;HOUR=h;ST();
+  document.querySelectorAll('[data-t]').forEach(b=>b.classList.toggle('on',+b.dataset.t===h));};
+// ---- 듀얼 화면: 조작 화면은 카메라·상태를 보내고, TV는 그대로 따라감
+let TGT=null,CUR=null;
+function camNow(){const c=V.camera,p=c.positionWC;return [p.x,p.y,p.z,c.heading,c.pitch,c.roll].map(v=>+v.toFixed(3));}
+function dualHook(){
+  if(P.tv){
+    document.querySelector('.bar').style.display='none';document.getElementById('info').style.display='none';document.getElementById('log').style.display='none';
+    try{const k=V.scene.screenSpaceCameraController;k.enableInputs=false;}catch(e){}
+    const aw=(a,b,t)=>{let d=b-a;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;return a+d*t;};
+    let t0=performance.now();
+    (function loop(now){requestAnimationFrame(loop);const dt=Math.min(0.1,(now-t0)/1000);t0=now;if(!TGT)return;
+      if(!CUR)CUR=TGT.slice();else{const k=1-Math.exp(-dt*9);for(let i=0;i<3;i++)CUR[i]+=(TGT[i]-CUR[i])*k;for(let i=3;i<6;i++)CUR[i]=aw(CUR[i],TGT[i],k);}
+      try{if(V.camera.cancelFlight)V.camera.cancelFlight();V.camera.setView({destination:new C.Cartesian3(CUR[0],CUR[1],CUR[2]),orientation:{heading:CUR[3],pitch:CUR[4],roll:CUR[5]}});}catch(e){}
+    })(t0);
+  }else{
+    let last='';setInterval(()=>{try{const c=camNow(),s=c.join(',');if(s!==last){last=s;parent.postMessage({type:'vw-cam',c},'*');}}catch(e){}},80);
+    ST();
+  }
+  parent.postMessage({type:'vw-need'},'*');
+}
+function setState(s){if(!s)return;let ch=false;
+  if(s.off!=null&&s.off!==OFF){OFF=s.off;ch=true;}if(s.ang!=null&&s.ang!==P.ang){P.ang=s.ang;ch=true;}if(ch&&ent)ent.orientation=ori();
+  if(s.lb!=null&&s.lb!==LB){LB=s.lb;if(ent&&ent.model)ent.model.lightColor=new C.Cartesian3(LB,LB*0.98,LB*0.94);}
+  if(s.h!=null&&s.h!==HOUR)sunAt(s.h);}
+window.addEventListener('message',(e)=>{const d=e.data||{};
+  if(d.type==='vw-init'){P=Object.assign(P,d.P);window.__GLBBUF=d.glb;start();}
+  else if(d.type==='vw-setcam'&&P.tv&&d.c){if(!TGT)CUR=null;TGT=d.c;}
+  else if(d.type==='vw-setstate'&&P.tv&&V)setState(d.s);});
+window.addEventListener('load',()=>parent.postMessage({type:'vw-ready'},'*'));
+</script>
+
+</body></html>
