@@ -5891,7 +5891,7 @@ three/build/three.module.js:
      프로그램에는 들어있지 않다.
      ================================================================ -->
 <button id="fp3-btn" class="btn" style="position:fixed;right:14px;bottom:14px;z-index:900;border-color:#2f5d50;color:#2f5d50;font-weight:700;background:#fff;border-radius:10px;padding:10px 16px;box-shadow:0 2px 10px rgba(0,0,0,.25);cursor:pointer;font-size:14px" title="지금 선택된 주택 모델의 평면도를 자유롭게 편집하고 방별 면적을 바로 계산합니다">&#127959; 평면도 편집</button>
-<div id="fp3-version-badge" style="position:fixed;left:8px;bottom:6px;z-index:900;font:11px/1.3 'Pretendard',system-ui,sans-serif;color:#888;background:rgba(255,255,255,.75);padding:2px 6px;border-radius:5px;pointer-events:none" title="V7 TEST 패키지 버전/빌드 정보 (운영 프로그램과 무관)">SEUM_3D_STUDIO_V7_TEST v0.7.3 태블릿 · 빌드 일시 미상</div>
+<div id="fp3-version-badge" style="position:fixed;left:8px;bottom:6px;z-index:900;font:11px/1.3 'Pretendard',system-ui,sans-serif;color:#888;background:rgba(255,255,255,.75);padding:2px 6px;border-radius:5px;pointer-events:none" title="V7 TEST 패키지 버전/빌드 정보 (운영 프로그램과 무관)">SEUM_3D_STUDIO_V7_TEST v0.7.4 태블릿 · 빌드 일시 미상</div>
 <div id="fp3-overlay" style="position:fixed;inset:0;z-index:999;background:#f7fbf9;flex-direction:column;display:none">
   <div style="flex:none;height:60px;display:flex;align-items:center;gap:16px;padding:0 20px;background:#fff;color:#1d1d1b;font:15px/1.4 'Pretendard','Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;border-bottom:1px solid #e4dfd6">
     <b style="font-size:19px;letter-spacing:-.01em">평면도 편집 <span style="color:#2f5d50">· 면적 계산</span></b>
@@ -6576,4 +6576,111 @@ function fp3SendFinishAssets() {
 })();
 </script>
 
+<style id="seum-v073-night">
+#viewport.night{background-color:#14203d!important;background-image:linear-gradient(180deg,#14203d 0%,#263c6b 38%,#4d6496 66%,#8a8fae 86%,#b49c94 100%)!important}
+</style>
+<script id="seum-v073-night-js">
+// [v0.7.4] 야간 = 해 진 직후 '블루아워' 느낌: 하늘은 푸르게, 달빛·하늘빛으로 외관이 보이게, 처마 아래 따뜻한 외부등.
+// kiosk.js 내부 변수는 못 쓰므로 장면은 가구 그룹(__furn)의 최상위 부모, 렌더러는 scene.onBeforeRender에서 얻는다.
+(function(){
+  var S={scene:null,rend:null,lights:null,save:null};
+  var N={hemiSky:0x9fb6ea,hemiGnd:0x3e3d4a,hemi:0.48,moonCol:0xc8d6ff,moon:0.6,env:0.25,ground:0x3d4654,pad:0x5f6062,exp:1.0,warm:0xffb366,warmI:10,glass:0xffbe73,glassI:0.9};
+  function isNight(){var v=document.getElementById('viewport');return !!(v&&v.classList.contains('night'));}
+  function findScene(){
+    if(S.scene) return S.scene;
+    var o=null,f=window.__furn||{};for(var k in f){if(f[k]){o=f[k];break;}}
+    if(!o&&window.__doors&&window.__doors[0]){var d=window.__doors[0];o=d.mesh||d.g||d.group||d.obj||null;}
+    if(!o) return null; while(o.parent) o=o.parent; if(!o.isScene) return null;
+    S.scene=o; var prev=o.onBeforeRender; o.onBeforeRender=function(r){S.rend=r; if(S.pendExp!=null){r.toneMappingExposure=S.pendExp;S.pendExp=null;} if(prev) try{prev.apply(this,arguments);}catch(e){}};
+    return o;
+  }
+  function parts(sc){
+    var p={dir:null,hemi:null,ground:null,pad:null};
+    sc.children.forEach(function(c){
+      if(c.isDirectionalLight&&!p.dir) p.dir=c; else if(c.isHemisphereLight&&!p.hemi) p.hemi=c;
+      else if(c.isMesh&&c.geometry){var g=c.geometry.parameters||{};
+        if(c.geometry.type==='CircleGeometry'&&g.radius>=50) p.ground=c;
+        else if(c.geometry.type==='PlaneGeometry'&&g.width===17&&g.height===12) p.pad=c;}
+    });
+    return p;
+  }
+  function houseBox(sc,p){
+    var T=sc.constructor, box=null;
+    sc.traverse(function(o){
+      if(!o.isMesh||o===p.ground||o===p.pad||!o.visible||!o.geometry) return;
+      var vis=true,q=o;while(q){if(q.visible===false){vis=false;break;}q=q.parent;} if(!vis) return;
+      if(!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+      var b=o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld);
+      if(!isFinite(b.min.x)||b.max.x-b.min.x>40||b.max.z-b.min.z>40) return;
+      if(!box) box=b; else box.union(b);
+    });
+    return box;
+  }
+  function ensureLights(sc,p){
+    if(S.lights) return S.lights;
+    var PL=null; // PointLight 생성자를 장면 안 조명에서 빌려 온다
+    sc.traverse(function(o){if(!PL&&o.isPointLight) PL=o.constructor;});
+    if(!PL) return null;
+    var arr=[];for(var i=0;i<6;i++){var L=new PL(N.warm,0,9,2);L.castShadow=false;L.userData.seumNight=1;sc.add(L);arr.push(L);}
+    S.lights=arr; return arr;
+  }
+  function place(sc,p){
+    var L=ensureLights(sc,p); if(!L) return; var b=houseBox(sc,p); if(!b){L.forEach(function(x){x.intensity=0;});return;}
+    var cx=(b.min.x+b.max.x)/2, cz=(b.min.z+b.max.z)/2, w=b.max.x-b.min.x, d=b.max.z-b.min.z, h=Math.min(2.4,Math.max(2.0,(b.max.y-b.min.y)*0.45)), o=0.9;
+    var pts=[[cx-w*0.3,b.max.z+o],[cx+w*0.3,b.max.z+o],[cx-w*0.3,b.min.z-o],[cx+w*0.3,b.min.z-o],[b.min.x-o,cz],[b.max.x+o,cz]];
+    L.forEach(function(x,i){x.position.set(pts[i][0],h,pts[i][1]);});
+  }
+  // 유리창: 밤에는 안쪽 불빛이 비치는 것처럼 은은한 주황빛 (반투명 유리 재질만)
+  function glass(sc,on){
+    var seen=new Set();
+    sc.traverse(function(o){ if(!o.isMesh||!o.material) return; (Array.isArray(o.material)?o.material:[o.material]).forEach(function(m){
+      if(seen.has(m)||!m.transparent||!m.emissive||m.opacity>0.6||m.opacity<0.15||m.depthWrite) return; seen.add(m);
+      if(m.userData.seumE==null){m.userData.seumE=m.emissive.getHex();m.userData.seumEI=m.emissiveIntensity;}
+      if(on){m.emissive.setHex(N.glass);m.emissiveIntensity=N.glassI;} else {m.emissive.setHex(m.userData.seumE);m.emissiveIntensity=m.userData.seumEI;}
+    });});
+  }
+  function apply(on){
+    var sc=findScene(); if(!sc) return false; var p=parts(sc); if(!p.dir||!p.hemi) return false;
+    if(!S.save) S.save={dirCol:p.dir.color.getHex(),hemiSky:p.hemi.color.getHex(),hemiGnd:p.hemi.groundColor.getHex()};
+    if(on){
+      p.hemi.color.setHex(N.hemiSky); p.hemi.groundColor.setHex(N.hemiGnd); p.hemi.intensity=N.hemi;
+      p.dir.color.setHex(N.moonCol); p.dir.intensity=N.moon;
+      if('environmentIntensity' in sc) sc.environmentIntensity=N.env;
+      if(p.ground) p.ground.material.color.setHex(N.ground);
+      if(p.pad) p.pad.material.color.setHex(N.pad);
+      glass(sc,true);
+      place(sc,p); (S.lights||[]).forEach(function(x){x.intensity=x.position.y?N.warmI:0;});
+      if(S.rend) S.rend.toneMappingExposure=N.exp; else S.pendExp=N.exp;
+    }else{
+      p.hemi.color.setHex(S.save.hemiSky); p.hemi.groundColor.setHex(S.save.hemiGnd);
+      p.dir.color.setHex(S.save.dirCol);
+      (S.lights||[]).forEach(function(x){x.intensity=0;});
+      glass(sc,false);
+    }
+    return true;
+  }
+  // 밤하늘 별: 작은 별 많이 + 밝은 별 조금 (하늘이 보이는 부분에만 보임)
+  function stars(){
+    if(document.getElementById('seum-v073-stars')) return;
+    var c=document.createElement('canvas'); c.width=1024; c.height=512; var g=c.getContext('2d'), r=function(){return Math.random();};
+    for(var i=0;i<420;i++){var x=r()*1024,y=Math.pow(r(),1.6)*512,a=0.35+r()*0.5,rad=r()<0.9?0.6+r()*0.6:1.2+r()*0.8;
+      g.fillStyle='rgba(255,255,255,'+a.toFixed(2)+')'; g.beginPath(); g.arc(x,y,rad,0,7); g.fill();}
+    for(var j=0;j<14;j++){var x2=r()*1024,y2=r()*300; var gr=g.createRadialGradient(x2,y2,0,x2,y2,7); gr.addColorStop(0,'rgba(255,255,255,.95)'); gr.addColorStop(0.25,'rgba(210,225,255,.5)'); gr.addColorStop(1,'rgba(200,220,255,0)'); g.fillStyle=gr; g.fillRect(x2-7,y2-7,14,14);}
+    var st=document.createElement('style'); st.id='seum-v073-stars';
+    st.textContent='#viewport.night{background-image:url('+c.toDataURL()+'),linear-gradient(180deg,#14203d 0%,#263c6b 38%,#4d6496 66%,#8a8fae 86%,#b49c94 100%)!important;background-size:1024px 512px,100% 100%!important;background-repeat:repeat-x,no-repeat!important;background-position:0 0,0 0!important}';
+    document.body.appendChild(st);
+  }
+  try{stars();}catch(e){}
+  window.__seumNight={apply:apply,N:N,S:S};
+  function wrap(){
+    var t=window.toggleNight; if(typeof t==='function'&&!t.__seum){
+      var w=function(){var r=t.apply(this,arguments); try{apply(isNight());}catch(e){console.warn('seum night',e);} return r;}; w.__seum=1; window.toggleNight=w; }
+    var lm=window.__loadModel; if(typeof lm==='function'&&!lm.__seum){
+      var w2=async function(){var r=await lm.apply(this,arguments); try{ if(isNight()) setTimeout(function(){apply(true);},300); }catch(e){} return r;}; w2.__seum=1; window.__loadModel=w2; }
+  }
+  wrap(); setInterval(wrap,1000);
+  // 다른 경로(상태 복원 등)로 야간이 켜져도 맞춰 줌
+  setInterval(function(){var n=isNight(); if(n!==S.last){S.last=n; try{apply(n);}catch(e){}}},800);
+})();
+</script>
 </body></html>
