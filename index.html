@@ -5891,7 +5891,7 @@ three/build/three.module.js:
      프로그램에는 들어있지 않다.
      ================================================================ -->
 <button id="fp3-btn" class="btn" style="position:fixed;right:14px;bottom:14px;z-index:900;border-color:#2f5d50;color:#2f5d50;font-weight:700;background:#fff;border-radius:10px;padding:10px 16px;box-shadow:0 2px 10px rgba(0,0,0,.25);cursor:pointer;font-size:14px" title="지금 선택된 주택 모델의 평면도를 자유롭게 편집하고 방별 면적을 바로 계산합니다">&#127959; 평면도 편집</button>
-<div id="fp3-version-badge" style="position:fixed;left:8px;bottom:6px;z-index:900;font:11px/1.3 'Pretendard',system-ui,sans-serif;color:#888;background:rgba(255,255,255,.75);padding:2px 6px;border-radius:5px;pointer-events:none" title="V7 TEST 패키지 버전/빌드 정보 (운영 프로그램과 무관)">SEUM_3D_STUDIO_V7_TEST v0.7.7 태블릿 · 빌드 일시 미상</div>
+<div id="fp3-version-badge" style="position:fixed;left:8px;bottom:6px;z-index:900;font:11px/1.3 'Pretendard',system-ui,sans-serif;color:#888;background:rgba(255,255,255,.75);padding:2px 6px;border-radius:5px;pointer-events:none" title="V7 TEST 패키지 버전/빌드 정보 (운영 프로그램과 무관)">SEUM_3D_STUDIO_V7_TEST v0.7.8 태블릿 · 빌드 일시 미상</div>
 <div id="fp3-overlay" style="position:fixed;inset:0;z-index:999;background:#f7fbf9;flex-direction:column;display:none">
   <div style="flex:none;height:60px;display:flex;align-items:center;gap:16px;padding:0 20px;background:#fff;color:#1d1d1b;font:15px/1.4 'Pretendard','Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;border-bottom:1px solid #e4dfd6">
     <b style="font-size:19px;letter-spacing:-.01em">평면도 편집 <span style="color:#2f5d50">· 면적 계산</span></b>
@@ -6684,7 +6684,7 @@ function fp3SendFinishAssets() {
 })();
 </script>
 <style id="seum-v077-site-css">
-  #sitepanel .sp-big.seum-place3d{margin-top:12px;margin-bottom:4px}
+  #sitepanel .sp-big.seum-place3d{margin-top:12px;margin-bottom:4px;display:block!important}
 </style>
 <script id="seum-v077-site">
 // [v0.7.7] 대지 배치: 집 놓기 + 3D 보기를 한 칸으로, 주소 찾기 바로 아래. 위치는 끌어서 옮기고 돌리기는 3D 화면 버튼으로.
@@ -6702,7 +6702,11 @@ function fp3SendFinishAssets() {
     b3.textContent='이 위치 3D로 보기 →'; b3.classList.add('seum-place3d');
     var note=place.querySelector('.sp-note');
     if(b3.parentElement!==place||b3.previousElementSibling!==note){ if(note) note.after(b3); else place.appendChild(b3); }
-    if(old3d && old3d!==place) old3d.style.display='none';   // 남은 4번 칸(브이월드, 이미 숨김) 감춤
+    // 브이월드 3D 지도: 지도 위 '위성사진' 옆 작은 '3D지도' 버튼으로 (패널의 큰 버튼은 계속 숨김)
+    var lay=document.querySelector('#site .sl-lay'), sat=lay&&lay.querySelector('button[data-l="sat"]');
+    if(sat && !document.getElementById('sl-vw3d')){ var v=document.createElement('button'); v.id='sl-vw3d'; v.textContent='3D지도';
+      v.title='브이월드 3D 지도(실제 건물·지형) 위에 집 올려 보기'; v.onclick=function(){ if(window.siteVW) window.siteVW(); }; sat.after(v); }
+    if(old3d && old3d!==place) old3d.style.display='none';   // 비게 된 옛 4번 칸 감춤
     // 집 놓기 칸을 주소 찾기 바로 아래로
     var first=sp.querySelector('.sp-sec');
     if(first && first!==place && first.nextElementSibling!==place) first.after(place);
