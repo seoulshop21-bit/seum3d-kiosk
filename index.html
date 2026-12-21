@@ -5891,7 +5891,7 @@ three/build/three.module.js:
      프로그램에는 들어있지 않다.
      ================================================================ -->
 <button id="fp3-btn" class="btn" style="position:fixed;right:14px;bottom:14px;z-index:900;border-color:#2f5d50;color:#2f5d50;font-weight:700;background:#fff;border-radius:10px;padding:10px 16px;box-shadow:0 2px 10px rgba(0,0,0,.25);cursor:pointer;font-size:14px" title="지금 선택된 주택 모델의 평면도를 자유롭게 편집하고 방별 면적을 바로 계산합니다">&#127959; 평면도 편집</button>
-<div id="fp3-version-badge" style="position:fixed;left:8px;bottom:6px;z-index:900;font:11px/1.3 'Pretendard',system-ui,sans-serif;color:#888;background:rgba(255,255,255,.75);padding:2px 6px;border-radius:5px;pointer-events:none" title="V7 TEST 패키지 버전/빌드 정보 (운영 프로그램과 무관)">SEUM_3D_STUDIO_V7_TEST v0.7.12 태블릿 · 빌드 일시 미상</div>
+<div id="fp3-version-badge" style="position:fixed;left:8px;bottom:6px;z-index:900;font:11px/1.3 'Pretendard',system-ui,sans-serif;color:#888;background:rgba(255,255,255,.75);padding:2px 6px;border-radius:5px;pointer-events:none" title="V7 TEST 패키지 버전/빌드 정보 (운영 프로그램과 무관)">SEUM_3D_STUDIO_V7_TEST v0.7.13 태블릿 · 빌드 일시 미상</div>
 <div id="fp3-overlay" style="position:fixed;inset:0;z-index:999;background:#f7fbf9;flex-direction:column;display:none">
   <div style="flex:none;height:60px;display:flex;align-items:center;gap:16px;padding:0 20px;background:#fff;color:#1d1d1b;font:15px/1.4 'Pretendard','Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;border-bottom:1px solid #e4dfd6">
     <b style="font-size:19px;letter-spacing:-.01em">평면도 편집 <span style="color:#2f5d50">· 면적 계산</span></b>
@@ -6577,11 +6577,61 @@ function fp3SendFinishAssets() {
 })();
 </script>
 
+<style id="seum-v077-site-css">
+  #sitepanel .sp-big.seum-place3d{margin-top:12px;margin-bottom:4px;display:block!important}
+</style>
+<script id="seum-v077-site">
+// [v0.7.7] 대지 배치: 집 놓기 + 3D 보기를 한 칸으로, 주소 찾기 바로 아래. 위치는 끌어서 옮기고 돌리기는 3D 화면 버튼으로.
+(function(){
+  function sec(sp,fn){ var b=sp.querySelector('button[onclick="'+fn+'"]'); return b?b.closest('.sp-sec'):null; }
+  function run(){
+    var sp=document.getElementById('sitepanel'); if(!sp) return false;
+    var place=sec(sp,'siteCenter()')||sp.querySelector('.sp-sec.seum-place'); if(!place) return false;
+    place.classList.add('seum-place');
+    var b3=sp.querySelector('button[onclick="site3D()"]'); if(!b3) return false;
+    var old3d=b3.closest('.sp-sec');
+    // 돌리기·땅 가운데로·남쪽 보게 줄 삭제
+    place.querySelectorAll('.sp-row').forEach(function(r){ if(r.querySelector('button[onclick^="siteRot"],button[onclick="siteCenter()"],button[onclick^="siteSetRot"]')) r.remove(); });
+    // 3D 버튼을 집 놓기 안 (안내문 바로 아래)으로
+    b3.textContent='이 위치 3D로 보기 →'; b3.classList.add('seum-place3d');
+    var note=place.querySelector('.sp-note');
+    if(b3.parentElement!==place||b3.previousElementSibling!==note){ if(note) note.after(b3); else place.appendChild(b3); }
+    // 브이월드 3D 지도: 지도 위 '위성사진' 옆 작은 '3D지도' 버튼으로 (패널의 큰 버튼은 계속 숨김)
+    var lay=document.querySelector('#site .sl-lay'), sat=lay&&lay.querySelector('button[data-l="sat"]');
+    if(sat && !document.getElementById('sl-vw3d')){ var v=document.createElement('button'); v.id='sl-vw3d'; v.textContent='3D지도';
+      v.title='브이월드 3D 지도(실제 건물·지형) 위에 집 올려 보기'; v.onclick=function(){ if(window.siteVW) window.siteVW(); }; sat.after(v); }
+    if(old3d && old3d!==place) old3d.style.display='none';   // 비게 된 옛 4번 칸 감춤
+    // 집 놓기 칸을 주소 찾기 바로 아래로
+    var first=sp.querySelector('.sp-sec');
+    if(first && first!==place && first.nextElementSibling!==place) first.after(place);
+    // 보이는 칸 번호 다시 매기기
+    var k=0; sp.querySelectorAll('.sp-sec').forEach(function(x){ if(x.style.display==='none') return; var n=x.querySelector('.sp-h .n'); if(n){ k++; n.textContent=k; } });
+    return true;
+  }
+  function go(){ if(!run()) setTimeout(go,300); }
+  // [v0.7.9] 3D지도: srcdoc 안에서는 주소가 about:srcdoc 라 브이월드 로더가 http:// 로 스크립트를 불러 https 사이트에서 막힘
+  // → https로 열렸으면 같은 폴더의 vw3d.html(템플릿 그대로, 키만 주소로 받음)을 src로 연다.
+  try{
+    var D=Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype,'srcdoc');
+    if(D&&D.set&&!HTMLIFrameElement.prototype.__seumVW){
+      HTMLIFrameElement.prototype.__seumVW=1;
+      Object.defineProperty(HTMLIFrameElement.prototype,'srcdoc',{configurable:true,enumerable:D.enumerable,get:D.get,set:function(v){
+        if(location.protocol==='https:' && this.classList && this.classList.contains('sl-vwf') && typeof v==='string'){
+          var m=v.match(/webglMapInit\.js\.do\?version=3\.0&apiKey=([^"&]+)/);
+          this.src='vw3d.html?key='+encodeURIComponent(m?m[1]:''); return;
+        }
+        return D.set.call(this,v);
+      }});
+    }
+  }catch(e){}
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',go); else go();
+})();
+</script>
 <style id="seum-v073-night">
 #viewport.night{background-color:#14203d!important;background-image:linear-gradient(180deg,#14203d 0%,#263c6b 38%,#4d6496 66%,#8a8fae 86%,#b49c94 100%)!important}
 </style>
 <script id="seum-v073-night-js">
-// [v0.7.6] 야간 = 해 진 직후 '블루아워' 느낌: 하늘은 푸르게, 달빛·하늘빛으로 외관이 보이게, 처마 아래 따뜻한 외부등.
+// [v0.7.3] 야간 = 해 진 직후 '블루아워' 느낌: 하늘은 푸르게, 달빛·하늘빛으로 외관이 보이게, 처마 아래 따뜻한 외부등.
 // kiosk.js 내부 변수는 못 쓰므로 장면은 가구 그룹(__furn)의 최상위 부모, 렌더러는 scene.onBeforeRender에서 얻는다.
 (function(){
   var S={scene:null,rend:null,lights:null,save:null};
@@ -6591,9 +6641,17 @@ function fp3SendFinishAssets() {
     if(S.scene) return S.scene;
     var o=null,f=window.__furn||{};for(var k in f){if(f[k]){o=f[k];break;}}
     if(!o&&window.__doors&&window.__doors[0]){var d=window.__doors[0];o=d.mesh||d.g||d.group||d.obj||null;}
-    if(!o) return null; while(o.parent) o=o.parent; if(!o.isScene) return null;
+    if(!o&&S.capScene) o=S.capScene;
+    if(!o){ capture(); return null; } while(o.parent) o=o.parent; if(!o.isScene) return null;
     S.scene=o; var prev=o.onBeforeRender; o.onBeforeRender=function(r){S.rend=r; if(S.pendExp!=null){r.toneMappingExposure=S.pendExp;S.pendExp=null;} if(prev) try{prev.apply(this,arguments);}catch(e){}};
     return o;
+  }
+  // 가구가 없는 모델도 있으니, 메인 카메라(__cam)로 그리는 장면을 한 번 붙잡는다 (붙잡으면 원래대로 되돌림)
+  function capture(){
+    if(S.capHook||!window.__cam) return; var pr=Object.getPrototypeOf(window.__cam);
+    while(pr&&!Object.prototype.hasOwnProperty.call(pr,'traverse')) pr=Object.getPrototypeOf(pr);
+    if(!pr) return; var orig=pr.onBeforeRender; S.capHook=1;
+    pr.onBeforeRender=function(r,sc,cam){ if(this.isScene&&cam===window.__cam){ S.capScene=this; S.rend=r; pr.onBeforeRender=orig; } return orig.apply(this,arguments); };
   }
   function parts(sc){
     var p={dir:null,hemi:null,ground:null,pad:null};
@@ -6680,58 +6738,20 @@ function fp3SendFinishAssets() {
       var w2=async function(){var r=await lm.apply(this,arguments); try{ if(isNight()) setTimeout(function(){apply(true);},300); }catch(e){} return r;}; w2.__seum=1; window.__loadModel=w2; }
   }
   wrap(); setInterval(wrap,1000);
+  // [v0.7.13] 모델을 눌러 들어가면 야간 화면으로 시작 (초롱님 12-21). 안에서 낮으로 바꾸면 그 모델에서는 그대로 둠.
+  var E={mid:null,home:null};
+  setInterval(function(){
+    try{
+      var h=document.getElementById('home'), pk=document.getElementById('picker'), homeOpen=!!((h&&!h.hidden)||(pk&&!pk.hidden)); // 첫 화면·모델 고르기 화면이 떠 있으면 아직 안 들어간 것
+      var mid=typeof window.__mid==='function'?window.__mid():null;
+      var entered=(!homeOpen&&E.home===true)||(!homeOpen&&mid&&E.mid&&mid!==E.mid);
+      if(mid&&E.mid&&mid!==E.mid&&isNight()) setTimeout(function(){try{apply(true);}catch(e){}},600); // 모델이 바뀌면 외부등·창 불빛 다시 맞춤
+      E.home=homeOpen; if(mid) E.mid=mid;
+      if(entered&&!isNight()&&typeof window.toggleNight==='function') window.toggleNight();
+    }catch(e){}
+  },400);
   // 다른 경로(상태 복원 등)로 야간이 켜져도 맞춰 줌
-  setInterval(function(){var n=isNight(); if(n!==S.last){S.last=n; try{apply(n);}catch(e){}}},800);
-})();
-</script>
-<style id="seum-v077-site-css">
-  #sitepanel .sp-big.seum-place3d{margin-top:12px;margin-bottom:4px;display:block!important}
-</style>
-<script id="seum-v077-site">
-// [v0.7.7] 대지 배치: 집 놓기 + 3D 보기를 한 칸으로, 주소 찾기 바로 아래. 위치는 끌어서 옮기고 돌리기는 3D 화면 버튼으로.
-(function(){
-  function sec(sp,fn){ var b=sp.querySelector('button[onclick="'+fn+'"]'); return b?b.closest('.sp-sec'):null; }
-  function run(){
-    var sp=document.getElementById('sitepanel'); if(!sp) return false;
-    var place=sec(sp,'siteCenter()')||sp.querySelector('.sp-sec.seum-place'); if(!place) return false;
-    place.classList.add('seum-place');
-    var b3=sp.querySelector('button[onclick="site3D()"]'); if(!b3) return false;
-    var old3d=b3.closest('.sp-sec');
-    // 돌리기·땅 가운데로·남쪽 보게 줄 삭제
-    place.querySelectorAll('.sp-row').forEach(function(r){ if(r.querySelector('button[onclick^="siteRot"],button[onclick="siteCenter()"],button[onclick^="siteSetRot"]')) r.remove(); });
-    // 3D 버튼을 집 놓기 안 (안내문 바로 아래)으로
-    b3.textContent='이 위치 3D로 보기 →'; b3.classList.add('seum-place3d');
-    var note=place.querySelector('.sp-note');
-    if(b3.parentElement!==place||b3.previousElementSibling!==note){ if(note) note.after(b3); else place.appendChild(b3); }
-    // 브이월드 3D 지도: 지도 위 '위성사진' 옆 작은 '3D지도' 버튼으로 (패널의 큰 버튼은 계속 숨김)
-    var lay=document.querySelector('#site .sl-lay'), sat=lay&&lay.querySelector('button[data-l="sat"]');
-    if(sat && !document.getElementById('sl-vw3d')){ var v=document.createElement('button'); v.id='sl-vw3d'; v.textContent='3D지도';
-      v.title='브이월드 3D 지도(실제 건물·지형) 위에 집 올려 보기'; v.onclick=function(){ if(window.siteVW) window.siteVW(); }; sat.after(v); }
-    if(old3d && old3d!==place) old3d.style.display='none';   // 비게 된 옛 4번 칸 감춤
-    // 집 놓기 칸을 주소 찾기 바로 아래로
-    var first=sp.querySelector('.sp-sec');
-    if(first && first!==place && first.nextElementSibling!==place) first.after(place);
-    // 보이는 칸 번호 다시 매기기
-    var k=0; sp.querySelectorAll('.sp-sec').forEach(function(x){ if(x.style.display==='none') return; var n=x.querySelector('.sp-h .n'); if(n){ k++; n.textContent=k; } });
-    return true;
-  }
-  function go(){ if(!run()) setTimeout(go,300); }
-  // [v0.7.9] 3D지도: srcdoc 안에서는 주소가 about:srcdoc 라 브이월드 로더가 http:// 로 스크립트를 불러 https 사이트에서 막힘
-  // → https로 열렸으면 같은 폴더의 vw3d.html(템플릿 그대로, 키만 주소로 받음)을 src로 연다.
-  try{
-    var D=Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype,'srcdoc');
-    if(D&&D.set&&!HTMLIFrameElement.prototype.__seumVW){
-      HTMLIFrameElement.prototype.__seumVW=1;
-      Object.defineProperty(HTMLIFrameElement.prototype,'srcdoc',{configurable:true,enumerable:D.enumerable,get:D.get,set:function(v){
-        if(location.protocol==='https:' && this.classList && this.classList.contains('sl-vwf') && typeof v==='string'){
-          var m=v.match(/webglMapInit\.js\.do\?version=3\.0&apiKey=([^"&]+)/);
-          this.src='vw3d.html?key='+encodeURIComponent(m?m[1]:''); return;
-        }
-        return D.set.call(this,v);
-      }});
-    }
-  }catch(e){}
-  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',go); else go();
+  setInterval(function(){var n=isNight(); if(n!==S.last){ var ok=false; try{ok=apply(n);}catch(e){} if(ok) S.last=n; }},800);
 })();
 </script>
 </body></html>
