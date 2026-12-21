@@ -5891,7 +5891,7 @@ three/build/three.module.js:
      프로그램에는 들어있지 않다.
      ================================================================ -->
 <button id="fp3-btn" class="btn" style="position:fixed;right:14px;bottom:14px;z-index:900;border-color:#2f5d50;color:#2f5d50;font-weight:700;background:#fff;border-radius:10px;padding:10px 16px;box-shadow:0 2px 10px rgba(0,0,0,.25);cursor:pointer;font-size:14px" title="지금 선택된 주택 모델의 평면도를 자유롭게 편집하고 방별 면적을 바로 계산합니다">&#127959; 평면도 편집</button>
-<div id="fp3-version-badge" style="position:fixed;left:8px;bottom:6px;z-index:900;font:11px/1.3 'Pretendard',system-ui,sans-serif;color:#888;background:rgba(255,255,255,.75);padding:2px 6px;border-radius:5px;pointer-events:none" title="V7 TEST 패키지 버전/빌드 정보 (운영 프로그램과 무관)">SEUM_3D_STUDIO_V7_TEST v0.7.13 태블릿 · 빌드 일시 미상</div>
+<div id="fp3-version-badge" style="position:fixed;left:8px;bottom:6px;z-index:900;font:11px/1.3 'Pretendard',system-ui,sans-serif;color:#888;background:rgba(255,255,255,.75);padding:2px 6px;border-radius:5px;pointer-events:none" title="V7 TEST 패키지 버전/빌드 정보 (운영 프로그램과 무관)">SEUM_3D_STUDIO_V7_TEST v0.7.14 태블릿 · 빌드 일시 미상</div>
 <div id="fp3-overlay" style="position:fixed;inset:0;z-index:999;background:#f7fbf9;flex-direction:column;display:none">
   <div style="flex:none;height:60px;display:flex;align-items:center;gap:16px;padding:0 20px;background:#fff;color:#1d1d1b;font:15px/1.4 'Pretendard','Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;border-bottom:1px solid #e4dfd6">
     <b style="font-size:19px;letter-spacing:-.01em">평면도 편집 <span style="color:#2f5d50">· 면적 계산</span></b>
@@ -6754,4 +6754,162 @@ function fp3SendFinishAssets() {
   setInterval(function(){var n=isNight(); if(n!==S.last){ var ok=false; try{ok=apply(n);}catch(e){} if(ok) S.last=n; }},800);
 })();
 </script>
+<!--seum-polish-start-->
+<link rel="stylesheet" href="fonts/pretendard/pretendardvariable-dynamic-subset.css">
+<style id="seum-polish">
+/* [v0.7.14] 디자인 다듬기: 태블릿에서 작게 줄어들던 위쪽 버튼·탭·아래 버튼을 크게,
+   글꼴 통일(Pretendard, 인터넷 없으면 기기 기본 글꼴), 360 사진 있는 집 표시 */
+:root{--pp-ink:#1f2420;--pp-mute:#6b675f;--pp-line:#e2ddd3;--pp-paper:#f6f4ef;--pp-soft:#efece5;--pp-g:#2f5d50;--pp-g2:#e4eee8}
+html,body,button,input,select,textarea{font-family:'Pretendard Variable','Pretendard','Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',system-ui,sans-serif}
+body{color:var(--pp-ink);-webkit-font-smoothing:antialiased;word-break:keep-all}
+
+/* ---- 위쪽 줄 ---- */
+header.top{height:88px;gap:12px;padding:0 22px;border-bottom:1px solid var(--pp-line)}
+header.top .brand{font-size:21px;letter-spacing:.04em;line-height:1.15}
+header.top .brand small{font-size:14px;margin-top:3px;letter-spacing:0}
+header.top .model-btn{min-height:64px;padding:6px 18px 6px 7px;border:1.5px solid var(--pp-line);border-radius:16px;gap:14px}
+header.top .model-btn .py{font-size:24px;padding:10px 14px;border-radius:11px}
+header.top .model-btn .tx b{font-size:20px;letter-spacing:-.01em}
+header.top .model-btn .tx small{font-size:14px;color:var(--pp-mute)}
+header.top .model-btn .chev{font-size:16px;font-weight:700;margin-left:10px}
+header.top .btn,header.top .cmp-btn{font-size:17px!important;font-weight:600;min-height:58px!important;height:auto;padding:0 20px;border-radius:14px;border:0;background:var(--pp-soft);color:var(--pp-ink)}
+header.top .cmp-btn{color:var(--pp-g);font-weight:700;background:var(--pp-g2)}
+header.top .btn.pri{background:var(--pp-g);color:#fff;font-weight:700}
+header.top .btn.icon{min-width:58px;padding:0;font-size:22px!important}
+header.top .btn:active,header.top .cmp-btn:active,header.top .model-btn:active{transform:scale(.97)}
+
+/* ---- 오른쪽 탭 ---- */
+aside .tabs{border-bottom:1px solid var(--pp-line)}
+aside .tabs button{font-size:20px;padding:20px 6px 16px;color:var(--pp-mute);border-bottom-width:5px;font-weight:600;line-height:1.2}
+aside .tabs button.on{color:var(--pp-ink);font-weight:800}
+.tabs .t360{display:block;margin:6px auto 0;width:max-content;font-size:14px;font-weight:700;line-height:1;padding:5px 10px 5px 8px;border-radius:999px}
+.tabs .t360 i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.tabs .t360.has{background:var(--pp-g2);color:var(--pp-g)}.tabs .t360.has i{background:#2f9e63}
+.tabs .t360.none{background:var(--pp-soft);color:#9a958b}.tabs .t360.none i{background:#c6c0b5}
+#tab-tour.no360{color:#aaa49a}
+aside .foot{font-size:15px;padding:14px 18px}
+#fp3-version-badge{left:auto!important;bottom:auto!important;right:calc(400px * var(--z,1) + 10px)!important;top:calc(88px * var(--z,1) + 8px)!important;font-size:10.5px!important;opacity:.8}
+
+/* ---- 오른쪽 디자인 고르기 패널 (태블릿에서 0.7배로 줄어드니 글씨를 키움) ---- */
+.slot .lbl,.var-sec .lbl{font-size:20px;letter-spacing:-.01em}
+.slot .cur,.var-sec .cur{font-size:15px}
+.slot header,.var-sec header{margin-bottom:12px}
+.chip{font-size:16px;padding:8px 15px}
+.ser-chips{gap:7px;margin-bottom:10px}
+.grp-h{font-size:15px;margin-bottom:6px}
+.strip .sw{width:120px}
+.sw{border-radius:12px}
+.sw span{font-size:15px;line-height:1.3}
+.sw em{font-size:12px;padding:2px 6px}
+.vc{width:184px;border-radius:14px}
+.vc b{font-size:17px}
+.vc small{font-size:14px}
+.na{font-size:15px}
+.var-sec .vcmp{font-size:17px;padding:12px;border-radius:12px}
+
+/* ---- 360 실사 패널·화면 ---- */
+.tp-h b{font-size:20px}
+.tp-h span{font-size:15px}
+.tp-note{font-size:15px}
+.tp-list span{font-size:16px}
+.tp-list button{border-radius:12px}
+.tp-3d{font-size:18px!important;min-height:56px}
+#tour-info{border-radius:16px;padding:14px 18px;font-size:15px}
+#tour-info b{font-size:19px}
+#tour-info span{font-size:14px}
+#tour-help{font-size:16px;padding:11px 20px}
+
+/* ---- 3D 화면 위 안내·아래 버튼 ---- */
+#info{border-radius:16px;padding:14px 18px;font-size:15px;box-shadow:0 2px 14px rgba(31,36,32,.08)}
+#info b{font-size:19px}
+#info .m{font-size:13.5px}
+#tip{font-size:18px!important;padding:12px 20px!important;border-radius:14px!important}
+#views{gap:4px;padding:7px;border-radius:18px;box-shadow:0 6px 24px rgba(31,36,32,.12)}
+#views button{font-size:19px!important;font-weight:600;padding:10px 16px!important;min-height:56px!important;border-radius:13px}
+#views button.on{font-weight:800}
+#views .sep{margin:8px 3px}
+
+/* ---- 모델 고르기 ---- */
+#picker{background:rgba(246,244,239,.98)}
+.pk-head h2{letter-spacing:-.03em}
+.sc{border-radius:22px;border:2px solid #ebe6dc;min-height:230px;align-items:stretch}
+.sc .im{position:relative}
+.sc .bd{justify-content:flex-start;padding:20px 22px 70px}
+.sc .nm{line-height:1.25}
+.sc .go{position:absolute;left:calc(44% + 22px);bottom:18px;margin:0}
+.sc .go small{display:inline;margin:0 0 0 10px}
+.sc .s360{position:absolute;left:12px;bottom:12px;z-index:2;display:flex;align-items:center;gap:7px;background:rgba(31,36,32,.86);color:#fff;font-size:15px;font-weight:700;padding:7px 12px 7px 9px;border-radius:12px;backdrop-filter:blur(4px);pointer-events:none}
+.sc .s360 b{background:#fff;color:var(--pp-ink);border-radius:7px;padding:2px 6px;font-size:13px;font-weight:800}
+.vtag .v360{display:inline-block;margin-top:4px;background:var(--pp-g);color:#fff;font-style:normal;font-size:12px;font-weight:800;border-radius:6px;padding:2px 7px}
+.vtag:hover .v360{background:#fff;color:var(--pp-g)}
+.pk-legend360{display:flex;align-items:center;gap:8px;font-size:16px;color:var(--pp-mute);margin-right:14px}
+.pk-legend360 b{background:var(--pp-ink);color:#fff;border-radius:7px;padding:3px 8px;font-size:13px}
+
+/* ---- 세로 화면(아이패드 세워 쓰기): 위쪽 줄이 넘치지 않게 ---- */
+@media (orientation:portrait),(max-aspect-ratio:5/4){
+  header.top{height:80px;gap:8px;padding:0 14px}
+  header.top .brand small{display:none}
+  header.top .btn,header.top .cmp-btn{padding:0 14px;font-size:16px!important}
+  header.top .model-btn .chev{display:none}
+  #dual-btn{display:none!important}
+  .pk-legend360{display:none}
+  #fp3-version-badge{right:8px!important;top:calc(80px * var(--z,1) + 8px)!important}
+}
+@media (prefers-reduced-motion:reduce){header.top .btn:active,header.top .model-btn:active{transform:none}}
+</style>
+<script id="seum-polish-js">
+/* [v0.7.14] 360 사진 있는지 누르기 전에 표시: 오른쪽 '360° 실사' 탭, 모델 목록 카드, 마을 이름표 */
+(function(){
+  function models(){var M=window.__MODELS;return M?Object.keys(M).map(function(k){return M[k]}):[]}
+  function famShort(m){return (m.meta.family_name||'').replace(/\s*\(.*\)$/,'')}
+  var fam360=null, cnt={};
+  function calc(){
+    if(fam360) return fam360; var ms=models(); if(!ms.length) return null;
+    fam360={};
+    ms.forEach(function(m){ if(m.tour&&m.meta){ var f=m.meta.family||m.meta.id; var n=(m.tour.nodes||[]).length; fam360[f]=true; cnt[f]=Math.max(cnt[f]||0,n); } });
+    return fam360;
+  }
+  function famOfId(id){ var ms=models(); for(var i=0;i<ms.length;i++){ if(ms[i].meta&&ms[i].meta.id===id) return ms[i].meta.family||id; } return id; }
+  function cards(){
+    var F=calc(); if(!F) return;
+    document.querySelectorAll('#pk-grid .sc[data-id]').forEach(function(c){
+      var f=famOfId(c.dataset.id), im=c.querySelector('.im'); if(!im) return;
+      var has=!!F[f], el=im.querySelector('.s360');
+      if(has&&!el){ el=document.createElement('span'); el.className='s360'; el.innerHTML='<b>360°</b>실사 사진 '+(cnt[f]||'')+'곳'; im.appendChild(el); }
+      if(!has&&el) el.remove();
+    });
+    var bar=document.querySelector('#picker .pk-bar'), lg=document.querySelector('#picker .pk-legend360');
+    if(bar&&!lg){ lg=document.createElement('div'); lg.className='pk-legend360'; lg.innerHTML='<b>360°</b>표시가 있는 집은 실제 모델하우스 360 사진이 있어요';
+      var v=document.getElementById('pk-view'); bar.insertBefore(lg, v||null); }
+  }
+  function tags(){
+    var F=calc(); if(!F) return; var ms=models(), names={};
+    ms.forEach(function(m){ if(m.meta&&m.meta.rep!==false&&F[m.meta.family||m.meta.id]){ var j=famShort(m); names[(j.replace(m.meta.label,'').trim()||j)]=1; } });
+    document.querySelectorAll('#vil-tags .vtag').forEach(function(t){
+      var sp=t.querySelector('span'); if(!sp) return; var has=!!names[sp.textContent.trim()], el=t.querySelector('.v360');
+      if(has&&!el){ el=document.createElement('i'); el.className='v360'; el.textContent='360° 사진'; t.appendChild(el); }
+      if(!has&&el) el.remove();
+    });
+  }
+  function tab(){
+    var b=document.getElementById('tab-tour'); if(!b) return;
+    var t=b.getAttribute('title')||'', has=/실제 모델하우스/.test(t), known=!!t;
+    var el=b.querySelector('.t360');
+    if(!el){ el=document.createElement('span'); el.className='t360'; b.appendChild(el); }
+    if(!known){ el.style.display='none'; return; }
+    el.style.display=''; el.className='t360 '+(has?'has':'none');
+    var want=has?'<i></i>사진 있음':'<i></i>사진 없음'; if(el.innerHTML!==want) el.innerHTML=want;
+    b.classList.toggle('no360',!has);
+  }
+  function all(){ try{cards();tags();tab();}catch(e){} }
+  function watch(id,opt){ var n=document.getElementById(id); if(n) new MutationObserver(all).observe(n,opt); }
+  function go(){
+    watch('pk-grid',{childList:true}); watch('vil-tags',{childList:true});
+    var b=document.getElementById('tab-tour'); if(b) new MutationObserver(tab).observe(b,{attributes:true,attributeFilter:['title']});
+    all(); setTimeout(all,1500); setTimeout(all,5000);
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',go); else go();
+})();
+</script>
+<!--seum-polish-end-->
 </body></html>
