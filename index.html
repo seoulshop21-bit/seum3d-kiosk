@@ -5891,7 +5891,7 @@ three/build/three.module.js:
      프로그램에는 들어있지 않다.
      ================================================================ -->
 <button id="fp3-btn" class="btn" style="position:fixed;right:14px;bottom:14px;z-index:900;border-color:#2f5d50;color:#2f5d50;font-weight:700;background:#fff;border-radius:10px;padding:10px 16px;box-shadow:0 2px 10px rgba(0,0,0,.25);cursor:pointer;font-size:14px" title="지금 선택된 주택 모델의 평면도를 자유롭게 편집하고 방별 면적을 바로 계산합니다">&#127959; 평면도 편집</button>
-<div id="fp3-version-badge" style="position:fixed;left:8px;bottom:6px;z-index:900;font:11px/1.3 'Pretendard',system-ui,sans-serif;color:#888;background:rgba(255,255,255,.75);padding:2px 6px;border-radius:5px;pointer-events:none" title="V7 TEST 패키지 버전/빌드 정보 (운영 프로그램과 무관)">SEUM_3D_STUDIO_V7_TEST v0.7.15 태블릿 · 빌드 일시 미상</div>
+<div id="fp3-version-badge" style="position:fixed;left:8px;bottom:6px;z-index:900;font:11px/1.3 'Pretendard',system-ui,sans-serif;color:#888;background:rgba(255,255,255,.75);padding:2px 6px;border-radius:5px;pointer-events:none" title="V7 TEST 패키지 버전/빌드 정보 (운영 프로그램과 무관)">SEUM_3D_STUDIO_V7_TEST v0.7.16 태블릿 · 빌드 일시 미상</div>
 <div id="fp3-overlay" style="position:fixed;inset:0;z-index:999;background:#f7fbf9;flex-direction:column;display:none">
   <div style="flex:none;height:60px;display:flex;align-items:center;gap:16px;padding:0 20px;background:#fff;color:#1d1d1b;font:15px/1.4 'Pretendard','Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;border-bottom:1px solid #e4dfd6">
     <b style="font-size:19px;letter-spacing:-.01em">평면도 편집 <span style="color:#2f5d50">· 면적 계산</span></b>
@@ -6754,10 +6754,15 @@ function fp3SendFinishAssets() {
   setInterval(function(){var n=isNight(); if(n!==S.last){ var ok=false; try{ok=apply(n);}catch(e){} if(ok) S.last=n; }},800);
 })();
 </script>
-<!--seum-polish-start-->
+<script id="seum-twin-js">
+/* [v0.7.15] 쌍둥이 주택(STAY6·4-BK)은 두 동이 떨어진 집이라 평면도 편집기가 아직 못 다룸 -> 이 모델에서는 '평면도 편집' 버튼을 숨김 */
+(function(){function cur(){try{var m=window.__M&&window.__M();var id=m&&(m.meta?m.meta.id:m);return String(id||'');}catch(e){return ''}}
+function fix(){var b=document.getElementById('fp3-btn');if(!b)return;if(cur().indexOf('stay6-4-bk')===0){if(b.style.display!=='none'){b.dataset.twinHid='1';b.style.display='none';}}else if(b.dataset.twinHid){delete b.dataset.twinHid;b.style.display='';}}
+setInterval(fix,400);var o=new MutationObserver(fix);(function w(){var b=document.getElementById('fp3-btn');if(b)o.observe(b,{attributes:true,attributeFilter:['style']});else setTimeout(w,500);})();})();
+</script><!--seum-polish-start-->
 <link rel="stylesheet" href="fonts/pretendard/pretendardvariable-dynamic-subset.css">
 <style id="seum-polish">
-/* [v0.7.14] 디자인 다듬기: 태블릿에서 작게 줄어들던 위쪽 버튼·탭·아래 버튼을 크게,
+/* [v0.7.14~] 디자인 다듬기: 태블릿에서 작게 줄어들던 위쪽 버튼·탭·아래 버튼을 크게,
    글꼴 통일(Pretendard, 인터넷 없으면 기기 기본 글꼴), 360 사진 있는 집 표시 */
 :root{--pp-ink:#1f2420;--pp-mute:#6b675f;--pp-line:#e2ddd3;--pp-paper:#f6f4ef;--pp-soft:#efece5;--pp-g:#2f5d50;--pp-g2:#e4eee8}
 html,body,button,input,select,textarea{font-family:'Pretendard Variable','Pretendard','Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',system-ui,sans-serif}
@@ -6855,6 +6860,29 @@ aside .foot{font-size:15px;padding:14px 18px}
   .pk-legend360{display:none}
   #fp3-version-badge{right:8px!important;top:calc(80px * var(--z,1) + 8px)!important}
 }
+
+/* ---- [v0.7.15] 위쪽 줄 '더보기' ---- */
+.pp-more{position:relative}
+#pp-more-btn{font-weight:700}
+#pp-more-pop{position:absolute;right:0;top:calc(100% + 10px);z-index:80;min-width:260px;background:#fff;border:1px solid var(--pp-line);border-radius:18px;box-shadow:0 18px 50px rgba(31,36,32,.18);padding:8px;display:flex;flex-direction:column;gap:4px}
+#pp-more-pop[hidden]{display:none}
+#pp-more-pop .btn{width:100%;justify-content:flex-start;text-align:left;background:transparent;min-height:58px!important;font-size:18px!important;padding:0 16px;display:flex;align-items:center;gap:12px}
+#pp-more-pop .btn:active{background:var(--pp-soft)}
+#pp-more-pop .btn.icon{min-width:0;font-size:18px!important}
+#pp-more-pop .btn .pp-ic{width:26px;text-align:center;font-size:20px}
+
+/* ---- 비교·요약지 화면 위쪽 ---- */
+.cp-head{padding:16px 24px 8px}
+.cp-head h2{font-size:30px;letter-spacing:-.02em}
+.cp-hb button{min-height:54px;font-size:17px;border-radius:14px;border:0;background:var(--pp-soft)}
+.cp-ctl button{min-height:50px;font-size:17px;border-radius:13px}
+.cp-ctl button.on{background:var(--pp-g);border-color:var(--pp-g);color:#fff}
+body.pp-cover #fp3-version-badge{right:auto!important;left:8px!important;top:auto!important;bottom:6px!important}
+
+/* ---- 첫 화면 ---- */
+#home h1{letter-spacing:-.035em}
+.hm-start{border-radius:18px}
+.hm-help{border-radius:999px!important;font-size:17px!important;backdrop-filter:blur(6px)}
 @media (prefers-reduced-motion:reduce){header.top .btn:active,header.top .model-btn:active{transform:none}}
 </style>
 <script id="seum-polish-js">
@@ -6910,11 +6938,43 @@ aside .foot{font-size:15px;padding:14px 18px}
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',go); else go();
 })();
+
+/* [v0.7.15] 위쪽 줄 정리: 자주 안 쓰는 버튼(기본 사양으로·듀얼 화면·관리자)을 '더보기'에 넣음. 버튼 자체를 옮기므로 기능은 그대로.
+   듀얼 화면을 쓰는 중(role-control/role-display)에는 듀얼 화면 버튼을 다시 위쪽 줄에 꺼내 둠. */
+(function(){
+  function byText(t){var r=null;document.querySelectorAll('header.top > .btn, header.top button.btn').forEach(function(b){if(!r&&b.textContent.trim()===t)r=b});return r}
+  function build(){
+    var hd=document.querySelector('header.top'); if(!hd||document.getElementById('pp-more-btn')) return;
+    var reset=byText('기본 사양으로'), dual=document.getElementById('dual-btn'), adm=document.querySelector('header.top .btn.icon[title="관리자"]');
+    if(!reset&&!dual&&!adm) return;
+    var wrap=document.createElement('div'); wrap.className='pp-more';
+    wrap.innerHTML='<button class="btn" id="pp-more-btn" type="button">더보기 ▾</button><div id="pp-more-pop" hidden></div>';
+    var anchor=document.getElementById('fs-btn')||adm; hd.insertBefore(wrap, anchor?anchor.nextSibling:null);
+    var pop=wrap.querySelector('#pp-more-pop');
+    function add(b,ic,label){ if(!b) return; b.dataset.ppHome='1'; pop.appendChild(b);
+      if(label&&b.classList.contains('icon')){ b.innerHTML='<span class="pp-ic">'+ic+'</span>'+label; }
+      else if(!b.querySelector('.pp-ic')){ var s=document.createElement('span'); s.className='pp-ic'; s.textContent=ic; b.insertBefore(s,b.firstChild); } }
+    add(reset,'↺'); if(dual){dual.dataset.ppHome='1'; pop.appendChild(dual);} add(adm,'⚙','관리자 설정');
+    var btn=wrap.querySelector('#pp-more-btn');
+    btn.addEventListener('click',function(e){e.stopPropagation(); pop.hidden=!pop.hidden;});
+    pop.addEventListener('click',function(){ setTimeout(function(){pop.hidden=true},50); });
+    document.addEventListener('pointerdown',function(e){ if(!wrap.contains(e.target)) pop.hidden=true; });
+    function syncDual(){ if(!dual) return; var inUse=/role-(control|display)/.test(document.body.className);
+      if(inUse&&dual.parentElement===pop) hd.insertBefore(dual,wrap); else if(!inUse&&dual.parentElement!==pop) pop.insertBefore(dual,pop.children[1]||null); }
+    syncDual(); new MutationObserver(syncDual).observe(document.body,{attributes:true,attributeFilter:['class']});
+  }
+  /* 비교·요약지·모델 고르기·첫 화면이 덮을 때 버전 배지를 왼쪽 아래로 */
+  function cover(){ var on=false; ['compare','sheetPrev','picker'].forEach(function(id){var e=document.getElementById(id); if(e&&!e.hidden) on=true});
+    var h=document.getElementById('home'); if(h&&!h.hidden&&!h.classList.contains('out')) on=true;
+    document.body.classList.toggle('pp-cover',on); var pp=document.getElementById('pp-more-pop'); if(on&&pp) pp.hidden=true; }
+  /* 평면도 편집 화면(iframe)에도 같은 글꼴 */
+  function fpFont(){ document.querySelectorAll('#fp3-overlay iframe').forEach(function(f){ try{ var d=f.contentDocument; if(!d||!d.head||d.getElementById('pp-font')) return;
+      var l=d.createElement('link'); l.id='pp-font'; l.rel='stylesheet'; l.href=new URL('fonts/pretendard/pretendardvariable-dynamic-subset.css',location.href).href; d.head.appendChild(l);
+      var st=d.createElement('style'); st.textContent="html,body,button,input,select,textarea{font-family:'Pretendard Variable','Pretendard','Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif!important}"; d.head.appendChild(st);
+    }catch(e){} }); }
+  function go(){ build(); cover(); setInterval(function(){cover();fpFont();},700); }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',go); else go();
+})();
 </script>
 <!--seum-polish-end-->
-<script id="seum-twin-js">
-/* [v0.7.15] 쌍둥이 주택(STAY6·4-BK)은 두 동이 떨어진 집이라 평면도 편집기가 아직 못 다룸 -> 이 모델에서는 '평면도 편집' 버튼을 숨김 */
-(function(){function cur(){try{var m=window.__M&&window.__M();var id=m&&(m.meta?m.meta.id:m);return String(id||'');}catch(e){return ''}}
-function fix(){var b=document.getElementById('fp3-btn');if(!b)return;if(cur().indexOf('stay6-4-bk')===0){if(b.style.display!=='none'){b.dataset.twinHid='1';b.style.display='none';}}else if(b.dataset.twinHid){delete b.dataset.twinHid;b.style.display='';}}
-setInterval(fix,400);var o=new MutationObserver(fix);(function w(){var b=document.getElementById('fp3-btn');if(b)o.observe(b,{attributes:true,attributeFilter:['style']});else setTimeout(w,500);})();})();
-</script></body></html>
+</body></html>
