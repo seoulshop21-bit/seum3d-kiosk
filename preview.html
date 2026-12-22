@@ -5891,7 +5891,7 @@ three/build/three.module.js:
      프로그램에는 들어있지 않다.
      ================================================================ -->
 <button id="fp3-btn" class="btn" style="position:fixed;right:14px;bottom:14px;z-index:900;border-color:#2f5d50;color:#2f5d50;font-weight:700;background:#fff;border-radius:10px;padding:10px 16px;box-shadow:0 2px 10px rgba(0,0,0,.25);cursor:pointer;font-size:14px" title="지금 선택된 주택 모델의 평면도를 자유롭게 편집하고 방별 면적을 바로 계산합니다">&#127959; 평면도 편집</button>
-<div id="fp3-version-badge" style="position:fixed;left:8px;bottom:6px;z-index:900;font:11px/1.3 'Pretendard',system-ui,sans-serif;color:#888;background:rgba(255,255,255,.75);padding:2px 6px;border-radius:5px;pointer-events:none" title="V7 TEST 패키지 버전/빌드 정보 (운영 프로그램과 무관)">SEUM_3D_STUDIO_V7_TEST v0.7.23-단계시안 태블릿 · 빌드 일시 미상</div>
+<div id="fp3-version-badge" style="position:fixed;left:8px;bottom:6px;z-index:900;font:11px/1.3 'Pretendard',system-ui,sans-serif;color:#888;background:rgba(255,255,255,.75);padding:2px 6px;border-radius:5px;pointer-events:none" title="V7 TEST 패키지 버전/빌드 정보 (운영 프로그램과 무관)">SEUM_3D_STUDIO_V7_TEST v0.7.24-단계시안 태블릿 · 빌드 일시 미상</div>
 <div id="fp3-overlay" style="position:fixed;inset:0;z-index:999;background:#f7fbf9;flex-direction:column;display:none">
   <div style="flex:none;height:60px;display:flex;align-items:center;gap:16px;padding:0 20px;background:#fff;color:#1d1d1b;font:15px/1.4 'Pretendard','Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;border-bottom:1px solid #e4dfd6">
     <b style="font-size:19px;letter-spacing:-.01em">평면도 편집 <span style="color:#2f5d50">· 면적 계산</span></b>
@@ -6830,6 +6830,80 @@ setInterval(fix,400);var o=new MutationObserver(fix);(function w(){var b=documen
   hook();
 })();
 </script>
+<!--seum-vilkeys-->
+<style id="seum-vilkeys-css">
+.vil-hint .vk{display:none}
+@media (hover:hover) and (pointer:fine){.vil-hint .vk{display:inline}.vil-hint .vt{display:none}.vil-hint{white-space:nowrap}}
+.vil-hint kbd{font:inherit;font-weight:800;background:rgba(255,255,255,.2);border-radius:6px;padding:1px 7px;margin:0 1px}
+</style>
+<script id="seum-vilkeys">
+// 마을 보기: 방향키·WASD 이동, Q·E 돌리기, +·- 크게/작게, Home 전체 보기, Shift 빠르게.
+// e.code로 읽어서 한글 입력 상태에서도 된다.
+(function(){
+  var MAP={ArrowUp:'f',KeyW:'f',ArrowDown:'b',KeyS:'b',ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r',
+    KeyQ:'tl',KeyE:'tr',Equal:'in',NumpadAdd:'in',Minus:'out',NumpadSubtract:'out',Home:'home'};
+  var down={}, v={x:0,z:0,t:0,d:0}, raf=0, last=0, start=null;
+  function vil(){
+    var n=window.__vil;
+    if(!window.__vilOn||!n||!n.built||!n.ctl||!n.fitted) return null;
+    var hm=document.getElementById('home'); if(hm&&!hm.hidden&&!hm.classList.contains('out')) return null;
+    var p=document.getElementById('picker'), pv=document.getElementById('pk-vil'), c=document.getElementById('compare');
+    if(!p||p.hidden||!pv||pv.hidden||(c&&!c.hidden)||document.querySelector('dialog[open]')) return null;
+    return n;
+  }
+  function has(k){ for(var c in down) if(MAP[c]===k) return 1; return 0; }
+  function clear(){ down={}; }
+  function area(n){
+    var a=[1/0,-1/0,1/0,-1/0];
+    n.houses.forEach(function(h){ if(h.dim) return; var e=h.g.matrixWorld.elements;
+      a[0]=Math.min(a[0],e[12]);a[1]=Math.max(a[1],e[12]);a[2]=Math.min(a[2],e[14]);a[3]=Math.max(a[3],e[14]); });
+    return isFinite(a[0])?a:null;
+  }
+  function step(now){
+    raf=0; var n=vil(); if(!n){ clear(); v={x:0,z:0,t:0,d:0}; return; }
+    var dt=Math.min(.1,Math.max(.001,(now-last)/1000)); last=now;
+    var fast=(down.ShiftLeft||down.ShiftRight)?2.2:1, k=1-Math.exp(-dt*10);
+    v.x+=((has('r')-has('l'))*fast-v.x)*k; v.z+=((has('f')-has('b'))*fast-v.z)*k;
+    v.t+=((has('tr')-has('tl'))*fast-v.t)*k; v.d+=((has('out')-has('in'))*fast-v.d)*k;
+    var T=n.ctl.target, P=n.cam.position, ox=P.x-T.x, oy=P.y-T.y, oz=P.z-T.z, dist=Math.hypot(ox,oy,oz), h=Math.hypot(ox,oz)||1;
+    var fx=-ox/h, fz=-oz/h, sp=Math.max(8,dist*.45)*dt, tx=T.x+(fx*v.z-fz*v.x)*sp, tz=T.z+(fz*v.z+fx*v.x)*sp, a=area(n), m=12;
+    // 마을 밖으로 끝없이 나가지 않게. 이미 밖이면 더 멀어지지만 않게 한다.
+    if(a){ tx=Math.max(Math.min(a[0]-m,T.x),Math.min(Math.max(a[1]+m,T.x),tx)); tz=Math.max(Math.min(a[2]-m,T.z),Math.min(Math.max(a[3]+m,T.z),tz)); }
+    var g=v.t*1.1*dt, c=Math.cos(g), s=Math.sin(g), z=Math.exp(v.d*1.1*dt);
+    z=Math.max(n.ctl.minDistance/dist,Math.min(n.ctl.maxDistance/dist,z));
+    T.x=tx; T.z=tz;
+    P.set(tx+(ox*c-oz*s)*z, T.y+oy*z, tz+(ox*s+oz*c)*z);
+    n.ctl.update(); n.dirty=true;
+    var moving=Math.abs(v.x)+Math.abs(v.z)+Math.abs(v.t)+Math.abs(v.d)>.01;
+    if(moving||Object.keys(down).some(function(q){return MAP[q]})) raf=requestAnimationFrame(step); else v={x:0,z:0,t:0,d:0};
+  }
+  function home(n){ // 맨 처음 전체가 보이던 자리로
+    if(!start||start.ctl!==n.ctl) return; n.ctl.target.copy(start.t); n.cam.position.copy(start.p); n.ctl.update(); n.dirty=true;
+  }
+  // 전체 보기 자리를 기억: 화면을 맞춘 직후(평수 고르기 포함) 값을 저장
+  function remember(){
+    var n=vil(); if(!n) return; var key=n.houses.map(function(h){return h.dim?0:1}).join('');
+    if(!start||start.ctl!==n.ctl||start.key!==key) start={ctl:n.ctl,key:key,t:n.ctl.target.clone(),p:n.cam.position.clone()};
+  }
+  setInterval(remember,200);
+  window.addEventListener('keydown',function(e){
+    if(e.defaultPrevented||e.ctrlKey||e.metaKey||e.altKey) return;
+    if(e.target.closest&&e.target.closest('input,textarea,select,[contenteditable]')) return;
+    var shift=e.code==='ShiftLeft'||e.code==='ShiftRight', k=MAP[e.code]; if(!k&&!shift) return;
+    var n=vil(); if(!n) return;
+    if(shift){ down[e.code]=1; return; }
+    e.preventDefault(); e.stopImmediatePropagation(); remember();
+    if(k==='home'){ clear(); v={x:0,z:0,t:0,d:0}; home(n); return; }
+    down[e.code]=1; if(!raf){ last=performance.now(); raf=requestAnimationFrame(step); }
+  },true);
+  window.addEventListener('keyup',function(e){ delete down[e.code]; },true);
+  window.addEventListener('blur',clear);
+  document.addEventListener('visibilitychange',clear);
+  var hint=document.querySelector('#pk-vil .vil-hint');
+  if(hint) hint.innerHTML='<span class="vt">'+hint.innerHTML+'</span><span class="vk"><kbd>방향키</kbd> 이동 · <kbd>Q</kbd><kbd>E</kbd> 돌리기 · <kbd>+</kbd><kbd>−</kbd> 크게·작게 · <kbd>Home</kbd> 전체 보기 · <b>집을 누르면 들어가요</b></span>';
+})();
+</script>
+<!--seum-vilkeys-end-->
 <!--seum-polish-start-->
 <link rel="stylesheet" href="fonts/pretendard/pretendardvariable-dynamic-subset.css">
 <style id="seum-polish">
@@ -6880,6 +6954,7 @@ aside .foot{font-size:15px;padding:14px 18px}
 .vc{width:184px;border-radius:14px}
 .vc b{font-size:17px}
 .vc small{font-size:14px}
+.vc .vc-cmp{display:block;margin:10px 0 0;padding:13px 0;text-align:center;font-size:17px;border-radius:10px} /* [v0.7.24] 구조 비교 고르기 버튼이 작아 카드를 눌러 구조가 바뀌던 것 */
 .na{font-size:15px}
 .var-sec .vcmp{font-size:17px;padding:12px;border-radius:12px}
 
@@ -6955,6 +7030,22 @@ body.pp-cover #fp3-version-badge{right:auto!important;left:8px!important;top:aut
 #home h1{letter-spacing:-.035em}
 .hm-start{border-radius:18px}
 .hm-help{border-radius:999px!important;font-size:17px!important;backdrop-filter:blur(6px)}
+
+/* ---- [v0.7.24] 관리자 창 비밀번호 숫자판 ---- */
+#pp-pin{position:fixed;inset:0;z-index:2000;background:rgba(20,20,20,.55);display:flex;align-items:center;justify-content:center}
+#pp-pin[hidden]{display:none}
+#pp-pin .box{background:#fff;border-radius:14px;padding:26px 26px 22px;width:340px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+#pp-pin h3{margin:0 0 6px;font-size:21px}
+#pp-pin p{margin:0 0 16px;color:#7c7a75;font-size:15px}
+#pp-pin .dots{display:flex;justify-content:center;gap:14px;margin:0 0 18px}
+#pp-pin .dots i{width:16px;height:16px;border-radius:50%;border:2px solid #262626}
+#pp-pin .dots i.f{background:#262626}
+#pp-pin .dots.bad{animation:ppshake .35s}
+@keyframes ppshake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+#pp-pin .keys{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+#pp-pin .keys button{font:inherit;font-size:24px;font-weight:700;height:62px;border-radius:10px;border:1px solid #e4e2de;background:#f6f5f2;cursor:pointer}
+#pp-pin .keys button:active{background:#e4e2de}
+#pp-pin .keys .x{font-size:16px;font-weight:600}
 @media (prefers-reduced-motion:reduce){header.top .btn:active,header.top .model-btn:active{transform:none}}
 </style>
 <script id="seum-polish-js">
@@ -7047,82 +7138,44 @@ body.pp-cover #fp3-version-badge{right:auto!important;left:8px!important;top:aut
   function go(){ build(); cover(); setInterval(function(){cover();fpFont();},700); }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',go); else go();
 })();
-</script>
-<!--seum-polish-end-->
-<!--seum-vilkeys-->
-<style id="seum-vilkeys-css">
-.vil-hint .vk{display:none}
-@media (hover:hover) and (pointer:fine){.vil-hint .vk{display:inline}.vil-hint .vt{display:none}.vil-hint{white-space:nowrap}}
-.vil-hint kbd{font:inherit;font-weight:800;background:rgba(255,255,255,.2);border-radius:6px;padding:1px 7px;margin:0 1px}
-</style>
-<script id="seum-vilkeys">
-// 마을 보기: 방향키·WASD 이동, Q·E 돌리기, +·- 크게/작게, Home 전체 보기, Shift 빠르게.
-// e.code로 읽어서 한글 입력 상태에서도 된다.
+
+/* [v0.7.24] 관리자 창(성능·GLB·지도 인증키)은 비밀번호 숫자판을 거쳐야 열림. 숫자는 해시로만 비교(코드에 숫자 없음).
+   손님이 쉽게 못 여는 정도의 잠금이며, 한 번 열면 이 창(탭)을 닫을 때까지 다시 묻지 않음. */
 (function(){
-  var MAP={ArrowUp:'f',KeyW:'f',ArrowDown:'b',KeyS:'b',ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r',
-    KeyQ:'tl',KeyE:'tr',Equal:'in',NumpadAdd:'in',Minus:'out',NumpadSubtract:'out',Home:'home'};
-  var down={}, v={x:0,z:0,t:0,d:0}, raf=0, last=0, start=null;
-  function vil(){
-    var n=window.__vil;
-    if(!window.__vilOn||!n||!n.built||!n.ctl||!n.fitted) return null;
-    var hm=document.getElementById('home'); if(hm&&!hm.hidden&&!hm.classList.contains('out')) return null;
-    var p=document.getElementById('picker'), pv=document.getElementById('pk-vil'), c=document.getElementById('compare');
-    if(!p||p.hidden||!pv||pv.hidden||(c&&!c.hidden)||document.querySelector('dialog[open]')) return null;
-    return n;
+  var H='700a1f0dc86190ce6a953f7e6d243a2fbcf57e3cbc8411af67f3e1d23acd7153', K='pp-admin-ok';
+  function ok(){ try{return sessionStorage.getItem(K)===H.slice(0,12)}catch(e){return false} }
+  function sha(t){ if(!(window.crypto&&crypto.subtle)) return Promise.resolve(''); return crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)).then(function(b){return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0')}).join('')}); }
+  var orig=null, pin='', box=null;
+  function draw(){ box.querySelectorAll('.dots i').forEach(function(d,i){d.className=i<pin.length?'f':''}); }
+  function close(){ box.hidden=true; pin=''; draw(); }
+  function build(){
+    box=document.createElement('div'); box.id='pp-pin'; box.hidden=true;
+    box.innerHTML='<div class="box" role="dialog" aria-label="관리자 비밀번호"><h3>관리자 확인</h3><p>비밀번호 네 자리를 눌러 주세요</p><div class="dots"><i></i><i></i><i></i><i></i></div><div class="keys">'+
+      [1,2,3,4,5,6,7,8,9].map(function(n){return '<button type="button" data-n="'+n+'">'+n+'</button>'}).join('')+
+      '<button type="button" class="x" data-x="c">닫기</button><button type="button" data-n="0">0</button><button type="button" class="x" data-x="b">지우기</button></div></div>';
+    document.body.appendChild(box);
+    box.addEventListener('click',function(e){
+      if(e.target===box) return close();
+      var b=e.target.closest('button'); if(!b) return;
+      if(b.dataset.x==='c') return close();
+      if(b.dataset.x==='b'){ pin=pin.slice(0,-1); return draw(); }
+      if(pin.length>=4) return; pin+=b.dataset.n; draw();
+      if(pin.length===4){ var t=pin; sha('seum-admin:'+t).then(function(h){
+        if(h===H){ try{sessionStorage.setItem(K,H.slice(0,12))}catch(e){} close(); orig(); }
+        else { var d=box.querySelector('.dots'); d.classList.remove('bad'); void d.offsetWidth; d.classList.add('bad'); setTimeout(function(){pin='';draw();},350); }
+      }); }
+    });
   }
-  function has(k){ for(var c in down) if(MAP[c]===k) return 1; return 0; }
-  function clear(){ down={}; }
-  function area(n){
-    var a=[1/0,-1/0,1/0,-1/0];
-    n.houses.forEach(function(h){ if(h.dim) return; var e=h.g.matrixWorld.elements;
-      a[0]=Math.min(a[0],e[12]);a[1]=Math.max(a[1],e[12]);a[2]=Math.min(a[2],e[14]);a[3]=Math.max(a[3],e[14]); });
-    return isFinite(a[0])?a:null;
+  function wrap(){
+    if(typeof window.toggleAdmin!=='function'||window.toggleAdmin.__pp) return false;
+    orig=window.toggleAdmin; build();
+    var w=function(){ var a=document.getElementById('admin'); if(a&&!a.hidden) return orig(); if(ok()) return orig(); box.hidden=false; pin=''; draw(); };
+    w.__pp=1; window.toggleAdmin=w; return true;
   }
-  function step(now){
-    raf=0; var n=vil(); if(!n){ clear(); v={x:0,z:0,t:0,d:0}; return; }
-    var dt=Math.min(.1,Math.max(.001,(now-last)/1000)); last=now;
-    var fast=(down.ShiftLeft||down.ShiftRight)?2.2:1, k=1-Math.exp(-dt*10);
-    v.x+=((has('r')-has('l'))*fast-v.x)*k; v.z+=((has('f')-has('b'))*fast-v.z)*k;
-    v.t+=((has('tr')-has('tl'))*fast-v.t)*k; v.d+=((has('out')-has('in'))*fast-v.d)*k;
-    var T=n.ctl.target, P=n.cam.position, ox=P.x-T.x, oy=P.y-T.y, oz=P.z-T.z, dist=Math.hypot(ox,oy,oz), h=Math.hypot(ox,oz)||1;
-    var fx=-ox/h, fz=-oz/h, sp=Math.max(8,dist*.45)*dt, tx=T.x+(fx*v.z-fz*v.x)*sp, tz=T.z+(fz*v.z+fx*v.x)*sp, a=area(n), m=12;
-    // 마을 밖으로 끝없이 나가지 않게. 이미 밖이면 더 멀어지지만 않게 한다.
-    if(a){ tx=Math.max(Math.min(a[0]-m,T.x),Math.min(Math.max(a[1]+m,T.x),tx)); tz=Math.max(Math.min(a[2]-m,T.z),Math.min(Math.max(a[3]+m,T.z),tz)); }
-    var g=v.t*1.1*dt, c=Math.cos(g), s=Math.sin(g), z=Math.exp(v.d*1.1*dt);
-    z=Math.max(n.ctl.minDistance/dist,Math.min(n.ctl.maxDistance/dist,z));
-    T.x=tx; T.z=tz;
-    P.set(tx+(ox*c-oz*s)*z, T.y+oy*z, tz+(ox*s+oz*c)*z);
-    n.ctl.update(); n.dirty=true;
-    var moving=Math.abs(v.x)+Math.abs(v.z)+Math.abs(v.t)+Math.abs(v.d)>.01;
-    if(moving||Object.keys(down).some(function(q){return MAP[q]})) raf=requestAnimationFrame(step); else v={x:0,z:0,t:0,d:0};
-  }
-  function home(n){ // 맨 처음 전체가 보이던 자리로
-    if(!start||start.ctl!==n.ctl) return; n.ctl.target.copy(start.t); n.cam.position.copy(start.p); n.ctl.update(); n.dirty=true;
-  }
-  // 전체 보기 자리를 기억: 화면을 맞춘 직후(평수 고르기 포함) 값을 저장
-  function remember(){
-    var n=vil(); if(!n) return; var key=n.houses.map(function(h){return h.dim?0:1}).join('');
-    if(!start||start.ctl!==n.ctl||start.key!==key) start={ctl:n.ctl,key:key,t:n.ctl.target.clone(),p:n.cam.position.clone()};
-  }
-  setInterval(remember,200);
-  window.addEventListener('keydown',function(e){
-    if(e.defaultPrevented||e.ctrlKey||e.metaKey||e.altKey) return;
-    if(e.target.closest&&e.target.closest('input,textarea,select,[contenteditable]')) return;
-    var shift=e.code==='ShiftLeft'||e.code==='ShiftRight', k=MAP[e.code]; if(!k&&!shift) return;
-    var n=vil(); if(!n) return;
-    if(shift){ down[e.code]=1; return; }
-    e.preventDefault(); e.stopImmediatePropagation(); remember();
-    if(k==='home'){ clear(); v={x:0,z:0,t:0,d:0}; home(n); return; }
-    down[e.code]=1; if(!raf){ last=performance.now(); raf=requestAnimationFrame(step); }
-  },true);
-  window.addEventListener('keyup',function(e){ delete down[e.code]; },true);
-  window.addEventListener('blur',clear);
-  document.addEventListener('visibilitychange',clear);
-  var hint=document.querySelector('#pk-vil .vil-hint');
-  if(hint) hint.innerHTML='<span class="vt">'+hint.innerHTML+'</span><span class="vk"><kbd>방향키</kbd> 이동 · <kbd>Q</kbd><kbd>E</kbd> 돌리기 · <kbd>+</kbd><kbd>−</kbd> 크게·작게 · <kbd>Home</kbd> 전체 보기 · <b>집을 누르면 들어가요</b></span>';
+  (function tryWrap(n){ if(!wrap()&&n<60) setTimeout(function(){tryWrap(n+1)},250); })(0);
 })();
 </script>
-<!--seum-vilkeys-end-->
+<!--seum-polish-end-->
 <!--seum-flow-start-->
 <style id="seum-flow">
 /* 단계 막대: 고객이 지금 어디쯤인지, 다음에 뭘 누를지 바로 보이게 */
