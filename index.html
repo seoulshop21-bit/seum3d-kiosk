@@ -5891,7 +5891,7 @@ three/build/three.module.js:
      프로그램에는 들어있지 않다.
      ================================================================ -->
 <button id="fp3-btn" class="btn" style="position:fixed;right:14px;bottom:14px;z-index:900;border-color:#2f5d50;color:#2f5d50;font-weight:700;background:#fff;border-radius:10px;padding:10px 16px;box-shadow:0 2px 10px rgba(0,0,0,.25);cursor:pointer;font-size:14px" title="지금 선택된 주택 모델의 평면도를 자유롭게 편집하고 방별 면적을 바로 계산합니다">&#127959; 평면도 편집</button>
-<div id="fp3-version-badge" style="position:fixed;left:8px;bottom:6px;z-index:900;font:11px/1.3 'Pretendard',system-ui,sans-serif;color:#888;background:rgba(255,255,255,.75);padding:2px 6px;border-radius:5px;pointer-events:none" title="V7 TEST 패키지 버전/빌드 정보 (운영 프로그램과 무관)">SEUM_3D_STUDIO_V7_TEST v0.7.27 태블릿 · 빌드 일시 미상</div>
+<div id="fp3-version-badge" style="position:fixed;left:8px;bottom:6px;z-index:900;font:11px/1.3 'Pretendard',system-ui,sans-serif;color:#888;background:rgba(255,255,255,.75);padding:2px 6px;border-radius:5px;pointer-events:none" title="V7 TEST 패키지 버전/빌드 정보 (운영 프로그램과 무관)">SEUM_3D_STUDIO_V7_TEST v0.7.28 태블릿 · 빌드 일시 미상</div>
 <div id="fp3-overlay" style="position:fixed;inset:0;z-index:999;background:#f7fbf9;flex-direction:column;display:none">
   <div style="flex:none;height:60px;display:flex;align-items:center;gap:16px;padding:0 20px;background:#fff;color:#1d1d1b;font:15px/1.4 'Pretendard','Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;border-bottom:1px solid #e4dfd6">
     <b style="font-size:19px;letter-spacing:-.01em">평면도 편집 <span style="color:#2f5d50">· 면적 계산</span></b>
@@ -7180,4 +7180,40 @@ body.pp-cover #fp3-version-badge{right:auto!important;left:8px!important;top:aut
 })();
 </script>
 <!--seum-polish-end-->
+<style id="seum-fp3-noflash-css">
+#fp3-overlay.seum-fp3-loading #fp3-frame{visibility:hidden!important}
+#fp3-overlay.seum-fp3-loading::after{content:"평면도를 여는 중이에요…";position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;font-size:22px;font-weight:700;color:#2f5d50;pointer-events:none}
+</style>
+<script id="seum-fp3-noflash-js">
+/* 평면도 편집을 열 때 예전 화면(어두운 기본 화면·전에 보던 평면도)이 잠깐 보이지 않게,
+   새 평면도가 다 그려질 때까지 편집 창을 가려 두었다가 한 번에 보여 준다. */
+(function () {
+  function $(id) { return document.getElementById(id); }
+  var timer = null;
+  function reveal(ov) { clearInterval(timer); timer = null; setTimeout(function () { ov.classList.remove("seum-fp3-loading"); }, 30); /* rAF는 편집 창이 열리면 3D를 쉬게 하느라 멈춰 있을 수 있어 타이머 사용 */ }
+  function onOpen() {
+    var ov = $("fp3-overlay"), fr = $("fp3-frame"); if (!ov || !fr) return;
+    ov.classList.add("seum-fp3-loading");
+    // 편집 창이 이번 모델을 다 불러오면 상태 글자에 '불러왔습니다'가 찍힌다 → 그때까지 가려 둔다
+    try { var st0 = fr.contentDocument && fr.contentDocument.getElementById("fp3Status"); if (st0) st0.textContent = ""; } catch (e) {}
+    var t0 = Date.now(); clearInterval(timer);
+    timer = setInterval(function () {
+      var ok = false;
+      try {
+        var d = fr.contentDocument;
+        var st = d && d.getElementById("fp3Status");
+        ok = !!(st && /불러왔습니다/.test(st.textContent) && d.querySelector("svg#plan line.wall"));
+      } catch (e) { ok = true; }
+      if (ok && Date.now() - t0 > 150) { clearInterval(timer); setTimeout(function () { reveal(ov); }, 120); }
+      else if (Date.now() - t0 > 8000) reveal(ov); // 혹시 신호를 못 받아도 8초 뒤에는 보여 줌
+    }, 50);
+  }
+  function hook() {
+    var b = $("fp3-btn"); if (!b) return setTimeout(hook, 300);
+    if (b.__seumNoFlash) return; b.__seumNoFlash = 1;
+    b.addEventListener("click", onOpen, true); // 원래 열기 동작보다 먼저
+  }
+  hook();
+})();
+</script>
 </body></html>
