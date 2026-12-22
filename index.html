@@ -5891,7 +5891,7 @@ three/build/three.module.js:
      프로그램에는 들어있지 않다.
      ================================================================ -->
 <button id="fp3-btn" class="btn" style="position:fixed;right:14px;bottom:14px;z-index:900;border-color:#2f5d50;color:#2f5d50;font-weight:700;background:#fff;border-radius:10px;padding:10px 16px;box-shadow:0 2px 10px rgba(0,0,0,.25);cursor:pointer;font-size:14px" title="지금 선택된 주택 모델의 평면도를 자유롭게 편집하고 방별 면적을 바로 계산합니다">&#127959; 평면도 편집</button>
-<div id="fp3-version-badge" style="position:fixed;left:8px;bottom:6px;z-index:900;font:11px/1.3 'Pretendard',system-ui,sans-serif;color:#888;background:rgba(255,255,255,.75);padding:2px 6px;border-radius:5px;pointer-events:none" title="V7 TEST 패키지 버전/빌드 정보 (운영 프로그램과 무관)">SEUM_3D_STUDIO_V7_TEST v0.7.19 태블릿 · 빌드 일시 미상</div>
+<div id="fp3-version-badge" style="position:fixed;left:8px;bottom:6px;z-index:900;font:11px/1.3 'Pretendard',system-ui,sans-serif;color:#888;background:rgba(255,255,255,.75);padding:2px 6px;border-radius:5px;pointer-events:none" title="V7 TEST 패키지 버전/빌드 정보 (운영 프로그램과 무관)">SEUM_3D_STUDIO_V7_TEST v0.7.21 태블릿 · 빌드 일시 미상</div>
 <div id="fp3-overlay" style="position:fixed;inset:0;z-index:999;background:#f7fbf9;flex-direction:column;display:none">
   <div style="flex:none;height:60px;display:flex;align-items:center;gap:16px;padding:0 20px;background:#fff;color:#1d1d1b;font:15px/1.4 'Pretendard','Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;border-bottom:1px solid #e4dfd6">
     <b style="font-size:19px;letter-spacing:-.01em">평면도 편집 <span style="color:#2f5d50">· 면적 계산</span></b>
@@ -7049,4 +7049,78 @@ body.pp-cover #fp3-version-badge{right:auto!important;left:8px!important;top:aut
 })();
 </script>
 <!--seum-polish-end-->
+<!--seum-vilkeys-->
+<style id="seum-vilkeys-css">
+.vil-hint .vk{display:none}
+@media (hover:hover) and (pointer:fine){.vil-hint .vk{display:inline}.vil-hint .vt{display:none}.vil-hint{white-space:nowrap}}
+.vil-hint kbd{font:inherit;font-weight:800;background:rgba(255,255,255,.2);border-radius:6px;padding:1px 7px;margin:0 1px}
+</style>
+<script id="seum-vilkeys">
+// 마을 보기: 방향키·WASD 이동, Q·E 돌리기, +·- 크게/작게, Home 전체 보기, Shift 빠르게.
+// e.code로 읽어서 한글 입력 상태에서도 된다.
+(function(){
+  var MAP={ArrowUp:'f',KeyW:'f',ArrowDown:'b',KeyS:'b',ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r',
+    KeyQ:'tl',KeyE:'tr',Equal:'in',NumpadAdd:'in',Minus:'out',NumpadSubtract:'out',Home:'home'};
+  var down={}, v={x:0,z:0,t:0,d:0}, raf=0, last=0, start=null;
+  function vil(){
+    var n=window.__vil;
+    if(!window.__vilOn||!n||!n.built||!n.ctl||!n.fitted) return null;
+    var hm=document.getElementById('home'); if(hm&&!hm.hidden&&!hm.classList.contains('out')) return null;
+    var p=document.getElementById('picker'), pv=document.getElementById('pk-vil'), c=document.getElementById('compare');
+    if(!p||p.hidden||!pv||pv.hidden||(c&&!c.hidden)||document.querySelector('dialog[open]')) return null;
+    return n;
+  }
+  function has(k){ for(var c in down) if(MAP[c]===k) return 1; return 0; }
+  function clear(){ down={}; }
+  function area(n){
+    var a=[1/0,-1/0,1/0,-1/0];
+    n.houses.forEach(function(h){ if(h.dim) return; var e=h.g.matrixWorld.elements;
+      a[0]=Math.min(a[0],e[12]);a[1]=Math.max(a[1],e[12]);a[2]=Math.min(a[2],e[14]);a[3]=Math.max(a[3],e[14]); });
+    return isFinite(a[0])?a:null;
+  }
+  function step(now){
+    raf=0; var n=vil(); if(!n){ clear(); v={x:0,z:0,t:0,d:0}; return; }
+    var dt=Math.min(.1,Math.max(.001,(now-last)/1000)); last=now;
+    var fast=(down.ShiftLeft||down.ShiftRight)?2.2:1, k=1-Math.exp(-dt*10);
+    v.x+=((has('r')-has('l'))*fast-v.x)*k; v.z+=((has('f')-has('b'))*fast-v.z)*k;
+    v.t+=((has('tr')-has('tl'))*fast-v.t)*k; v.d+=((has('out')-has('in'))*fast-v.d)*k;
+    var T=n.ctl.target, P=n.cam.position, ox=P.x-T.x, oy=P.y-T.y, oz=P.z-T.z, dist=Math.hypot(ox,oy,oz), h=Math.hypot(ox,oz)||1;
+    var fx=-ox/h, fz=-oz/h, sp=Math.max(8,dist*.45)*dt, tx=T.x+(fx*v.z-fz*v.x)*sp, tz=T.z+(fz*v.z+fx*v.x)*sp, a=area(n), m=12;
+    // 마을 밖으로 끝없이 나가지 않게. 이미 밖이면 더 멀어지지만 않게 한다.
+    if(a){ tx=Math.max(Math.min(a[0]-m,T.x),Math.min(Math.max(a[1]+m,T.x),tx)); tz=Math.max(Math.min(a[2]-m,T.z),Math.min(Math.max(a[3]+m,T.z),tz)); }
+    var g=v.t*1.1*dt, c=Math.cos(g), s=Math.sin(g), z=Math.exp(v.d*1.1*dt);
+    z=Math.max(n.ctl.minDistance/dist,Math.min(n.ctl.maxDistance/dist,z));
+    T.x=tx; T.z=tz;
+    P.set(tx+(ox*c-oz*s)*z, T.y+oy*z, tz+(ox*s+oz*c)*z);
+    n.ctl.update(); n.dirty=true;
+    var moving=Math.abs(v.x)+Math.abs(v.z)+Math.abs(v.t)+Math.abs(v.d)>.01;
+    if(moving||Object.keys(down).some(function(q){return MAP[q]})) raf=requestAnimationFrame(step); else v={x:0,z:0,t:0,d:0};
+  }
+  function home(n){ // 맨 처음 전체가 보이던 자리로
+    if(!start||start.ctl!==n.ctl) return; n.ctl.target.copy(start.t); n.cam.position.copy(start.p); n.ctl.update(); n.dirty=true;
+  }
+  // 전체 보기 자리를 기억: 화면을 맞춘 직후(평수 고르기 포함) 값을 저장
+  function remember(){
+    var n=vil(); if(!n) return; var key=n.houses.map(function(h){return h.dim?0:1}).join('');
+    if(!start||start.ctl!==n.ctl||start.key!==key) start={ctl:n.ctl,key:key,t:n.ctl.target.clone(),p:n.cam.position.clone()};
+  }
+  setInterval(remember,200);
+  window.addEventListener('keydown',function(e){
+    if(e.defaultPrevented||e.ctrlKey||e.metaKey||e.altKey) return;
+    if(e.target.closest&&e.target.closest('input,textarea,select,[contenteditable]')) return;
+    var shift=e.code==='ShiftLeft'||e.code==='ShiftRight', k=MAP[e.code]; if(!k&&!shift) return;
+    var n=vil(); if(!n) return;
+    if(shift){ down[e.code]=1; return; }
+    e.preventDefault(); e.stopImmediatePropagation(); remember();
+    if(k==='home'){ clear(); v={x:0,z:0,t:0,d:0}; home(n); return; }
+    down[e.code]=1; if(!raf){ last=performance.now(); raf=requestAnimationFrame(step); }
+  },true);
+  window.addEventListener('keyup',function(e){ delete down[e.code]; },true);
+  window.addEventListener('blur',clear);
+  document.addEventListener('visibilitychange',clear);
+  var hint=document.querySelector('#pk-vil .vil-hint');
+  if(hint) hint.innerHTML='<span class="vt">'+hint.innerHTML+'</span><span class="vk"><kbd>방향키</kbd> 이동 · <kbd>Q</kbd><kbd>E</kbd> 돌리기 · <kbd>+</kbd><kbd>−</kbd> 크게·작게 · <kbd>Home</kbd> 전체 보기 · <b>집을 누르면 들어가요</b></span>';
+})();
+</script>
+<!--seum-vilkeys-end-->
 </body></html>
