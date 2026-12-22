@@ -5891,7 +5891,7 @@ three/build/three.module.js:
      프로그램에는 들어있지 않다.
      ================================================================ -->
 <button id="fp3-btn" class="btn" style="position:fixed;right:14px;bottom:14px;z-index:900;border-color:#2f5d50;color:#2f5d50;font-weight:700;background:#fff;border-radius:10px;padding:10px 16px;box-shadow:0 2px 10px rgba(0,0,0,.25);cursor:pointer;font-size:14px" title="지금 선택된 주택 모델의 평면도를 자유롭게 편집하고 방별 면적을 바로 계산합니다">&#127959; 평면도 편집</button>
-<div id="fp3-version-badge" style="position:fixed;left:8px;bottom:6px;z-index:900;font:11px/1.3 'Pretendard',system-ui,sans-serif;color:#888;background:rgba(255,255,255,.75);padding:2px 6px;border-radius:5px;pointer-events:none" title="V7 TEST 패키지 버전/빌드 정보 (운영 프로그램과 무관)">SEUM_3D_STUDIO_V7_TEST v0.7.30 태블릿 · 빌드 일시 미상</div>
+<div id="fp3-version-badge" style="position:fixed;left:8px;bottom:6px;z-index:900;font:11px/1.3 'Pretendard',system-ui,sans-serif;color:#888;background:rgba(255,255,255,.75);padding:2px 6px;border-radius:5px;pointer-events:none" title="V7 TEST 패키지 버전/빌드 정보 (운영 프로그램과 무관)">SEUM_3D_STUDIO_V7_TEST v0.7.31 태블릿 · 빌드 일시 미상</div>
 <div id="fp3-overlay" style="position:fixed;inset:0;z-index:999;background:#f7fbf9;flex-direction:column;display:none">
   <div style="flex:none;height:60px;display:flex;align-items:center;gap:16px;padding:0 20px;background:#fff;color:#1d1d1b;font:15px/1.4 'Pretendard','Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;border-bottom:1px solid #e4dfd6">
     <b style="font-size:19px;letter-spacing:-.01em">평면도 편집 <span style="color:#2f5d50">· 면적 계산</span></b>
@@ -7258,4 +7258,69 @@ body.pp-cover #fp3-version-badge{right:auto!important;left:8px!important;top:aut
 })();
 </script>
 <!--seum-intro-end-->
+<!--seum-fastopen-->
+<script id="seum-fastopen-js">
+/* 모델을 열 때 3~5초 멈추던 것 줄이기: 점조명 개수가 바뀌면 셰이더를 새로 만들어야 하므로
+   밤 조명 개수를 두 단계로 고정하고(모자란 만큼 밝기 0인 조명), 첫 화면이 떠 있는 동안 미리 만들어 둔다. */
+(function(){
+  var STEPS=[15,21], WARM=[15,21,0], F={scene:null,room:null,pads:[],rt:null,rend:null,done:0,state:"wait"};
+  window.__seumFast=F;
+  function night(){var v=document.getElementById("viewport");return !!(v&&v.classList.contains("night"));}
+  function rooms(sc){ // 방별 점조명이 들어 있는 그룹
+    if(F.room&&F.room.parent===sc) return F.room;
+    return F.room=sc.children.find(function(c){return !c.isLight&&!c.isMesh&&c.children[0]&&c.children[0].isPointLight;})||null;
+  }
+  function fit(sc,force){ // force: 미리 만들 때의 목표 개수 (0 = 낮)
+    var g=rooms(sc); if(!g) return;
+    var on=force===undefined?night():force>0, n=0;
+    sc.children.forEach(function(c){ if(c.isPointLight&&c.userData.seumNight){ c.visible=!!on; if(on) n++; } });
+    if(g.visible||force) n+=g.children.length;
+    var want=0; if(force) want=Math.max(force,n); else if(n) want=STEPS.find(function(s){return s>=n;})||n;
+    var pad=Math.max(0,want-n), PL=g.children[0]&&g.children[0].constructor;
+    while(F.pads.length<pad&&PL){ var L=new PL(0,0,1,2); L.castShadow=false; L.userData.seumPad=1; sc.add(L); F.pads.push(L); }
+    F.pads.forEach(function(L,i){ L.visible=i<pad; });
+  }
+  function extras(sc){ // 첫 모델에는 없지만 가구가 쓰는 재질 종류(앞면만·무늬 있음 / 앞면만·반투명)도 같이 준비
+    if(F.ex) return F.ex; var a=null,b=null;
+    sc.traverse(function(o){ var m=o.isMesh&&o.receiveShadow&&!Array.isArray(o.material)&&o.material;
+      if(!m||m.type!=="MeshStandardMaterial"||m.transparent) return;
+      if(m.map&&!m.alphaMap) a=a||o; else if(!m.map) b=b||o; });
+    return F.ex=[a,b].filter(Boolean).map(function(o){ var c=o.clone(false); c.material=o.material.clone(); c.material.side=0; c.material.normalMap=null; c.material.transparent=o===b; return c; });
+  }
+  function warm(step){
+    var sc=F.scene, r=F.rend, cam=camera(), g=rooms(sc);
+    if(!g||step>=WARM.length){ F.state="done"; return; }
+    var was=g.visible, old=r.getRenderTarget(), n=WARM[step], ex=extras(sc), p;
+    try{ g.visible=n>0; fit(sc,n); ex.forEach(function(m){sc.add(m);}); r.setRenderTarget(F.rt); p=r.compileAsync(sc,cam); }
+    catch(e){ console.warn("seum fastopen",e); }
+    finally{ ex.forEach(function(m){sc.remove(m);}); r.setRenderTarget(old); g.visible=was; fit(sc); }
+    Promise.resolve(p).then(function(){ F.done=step+1; setTimeout(function(){warm(step+1);},50); });
+  }
+  function camera(){ return window.__controls&&window.__controls.object; } // window.__cam은 나중에 함수로 덮여 못 쓴다
+  function grab(cb){ // 메인 카메라로 그리는 장면을 한 번 붙잡고 원래대로 되돌린다
+    var cam=camera(), pr=cam&&Object.getPrototypeOf(cam);
+    while(pr&&!Object.prototype.hasOwnProperty.call(pr,"traverse")) pr=Object.getPrototypeOf(pr);
+    if(!pr) return;
+    var orig=pr.onBeforeRender;
+    pr.onBeforeRender=function(r,s,c){
+      if(this.isScene&&c===cam){ pr.onBeforeRender=orig; var sc=this; setTimeout(function(){cb(sc);},0); }
+      return orig.apply(this,arguments);
+    };
+  }
+  (function start(){
+    var S=window.__seumNight&&window.__seumNight.S;
+    if(!window.__ready||!S||!camera()) return setTimeout(start,50);
+    grab(function(sc){ if(!S.capScene) S.capScene=sc; hook(sc); });
+  })();
+  function hook(sc){
+    F.scene=sc; var prev=sc.onBeforeRender;
+    sc.onBeforeRender=function(r,s,c){
+      if(prev) prev.apply(this,arguments);
+      try{ fit(sc); }catch(e){}
+      if(F.state==="wait"&&c===camera()&&r.getRenderTarget()){ F.state="warming"; F.rend=r; F.rt=r.getRenderTarget(); setTimeout(function(){warm(0);},0); }
+    };
+  }
+})();
+</script>
+<!--seum-fastopen-end-->
 </body></html>
