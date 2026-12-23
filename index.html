@@ -5891,7 +5891,7 @@ three/build/three.module.js:
      프로그램에는 들어있지 않다.
      ================================================================ -->
 <button id="fp3-btn" class="btn" style="position:fixed;right:14px;bottom:14px;z-index:900;border-color:#2f5d50;color:#2f5d50;font-weight:700;background:#fff;border-radius:10px;padding:10px 16px;box-shadow:0 2px 10px rgba(0,0,0,.25);cursor:pointer;font-size:14px" title="지금 선택된 주택 모델의 평면도를 자유롭게 편집하고 방별 면적을 바로 계산합니다">&#127959; 평면도 편집</button>
-<div id="fp3-version-badge" style="position:fixed;left:8px;bottom:6px;z-index:900;font:11px/1.3 'Pretendard',system-ui,sans-serif;color:#888;background:rgba(255,255,255,.75);padding:2px 6px;border-radius:5px;pointer-events:none" title="V7 TEST 패키지 버전/빌드 정보 (운영 프로그램과 무관)">SEUM_3D_STUDIO_V7_TEST v0.7.32 태블릿 · 빌드 일시 미상</div>
+<div id="fp3-version-badge" style="position:fixed;left:8px;bottom:6px;z-index:900;font:11px/1.3 'Pretendard',system-ui,sans-serif;color:#888;background:rgba(255,255,255,.75);padding:2px 6px;border-radius:5px;pointer-events:none" title="V7 TEST 패키지 버전/빌드 정보 (운영 프로그램과 무관)">SEUM_3D_STUDIO_V7_TEST v0.7.33 태블릿 · 빌드 일시 미상</div>
 <div id="fp3-overlay" style="position:fixed;inset:0;z-index:999;background:#f7fbf9;flex-direction:column;display:none">
   <div style="flex:none;height:60px;display:flex;align-items:center;gap:16px;padding:0 20px;background:#fff;color:#1d1d1b;font:15px/1.4 'Pretendard','Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;border-bottom:1px solid #e4dfd6">
     <b style="font-size:19px;letter-spacing:-.01em">평면도 편집 <span style="color:#2f5d50">· 면적 계산</span></b>
@@ -7323,4 +7323,235 @@ body.pp-cover #fp3-version-badge{right:auto!important;left:8px!important;top:aut
 })();
 </script>
 <!--seum-fastopen-end-->
+<!--seum-flow-start-->
+<style id="seum-flow">
+/* 단계 막대: 고객이 지금 어디쯤인지, 다음에 뭘 누를지 바로 보이게 */
+header.top{gap:10px}
+header.top .model-btn,header.top .cmp-btn{display:none!important}
+aside .tabs{display:none!important}
+#fl-steps{display:flex;align-items:stretch;gap:0;height:66px;margin-left:8px;flex:1 1 auto;min-width:0}
+#fl-steps .st{flex:1 1 0}
+header.top>.sp{display:none}
+#fl-steps .st{position:relative;display:flex;align-items:center;gap:12px;min-width:0;padding:0 26px 0 18px;border:0;background:var(--pp-soft);color:var(--pp-ink);font:inherit;text-align:left;cursor:pointer;
+  clip-path:polygon(0 0,calc(100% - 16px) 0,100% 50%,calc(100% - 16px) 100%,0 100%,16px 50%);margin-left:-8px}
+#fl-steps .st:first-child{clip-path:polygon(0 0,calc(100% - 16px) 0,100% 50%,calc(100% - 16px) 100%,0 100%);border-radius:16px 0 0 16px;margin-left:0;padding-left:14px}
+#fl-steps .st:last-child{clip-path:polygon(0 0,100% 0,100% 100%,0 100%,16px 50%);border-radius:0 16px 16px 0;padding-right:20px}
+#fl-steps .n{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:19px;font-weight:800;background:#fff;color:var(--pp-mute);font-variant-numeric:tabular-nums}
+#fl-steps .tx{display:flex;flex-direction:column;min-width:0;line-height:1.2}
+#fl-steps .tx b{font-size:19px;font-weight:800;white-space:nowrap}
+#fl-steps .tx small{font-size:14px;color:var(--pp-mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px;margin-top:3px}
+#fl-steps .st.on{background:var(--pp-g);color:#fff}
+#fl-steps .st.on .n{background:#fff;color:var(--pp-g)}
+#fl-steps .st.on .tx small{color:#cfe2d9}
+#fl-steps .st.done .n{background:var(--pp-g2);color:var(--pp-g)}
+#fl-steps .st.off .tx small{color:#a39d92}
+#fl-steps .st .py{display:inline-block;background:var(--pp-g);color:#fff;border-radius:7px;padding:1px 7px;margin-right:6px;font-size:13px;font-weight:800}
+#fl-steps .st.on .py{background:#fff;color:var(--pp-g)}
+#fl-steps .st:active{filter:brightness(.96)}
+header.top .brand{flex:none}
+/* 패널 아래 '다음 단계' */
+#fl-next{display:flex;align-items:center;justify-content:space-between;gap:12px;width:calc(100% - 28px);margin:10px 14px 14px;min-height:72px;padding:0 22px;border:0;border-radius:18px;background:var(--pp-ink);color:#fff;font:inherit;font-size:20px;font-weight:800;cursor:pointer;text-align:left}
+#fl-next small{display:block;font-size:14px;font-weight:600;color:#bdb8ad;margin-bottom:2px}
+#fl-next .ar{font-size:28px;line-height:1}
+#fl-next:active{transform:scale(.98)}
+aside .foot{display:none}
+#fp3-btn{display:none!important}
+#fl-fp{display:flex;align-items:center;gap:10px;width:100%;margin-top:12px;min-height:56px;padding:0 16px;border:1.5px solid var(--pp-g);border-radius:14px;background:#fff;color:var(--pp-g);font:inherit;font-size:17px;font-weight:800;cursor:pointer}
+#fl-fp small{font-weight:600;color:var(--pp-mute);font-size:14px;margin-left:auto}
+#fp3-version-badge,body.pp-cover #fp3-version-badge{top:auto!important;bottom:8px!important;left:8px!important;right:auto!important}
+/* 단계마다 패널 위 안내 한 줄 */
+#fl-guide{padding:16px 18px 4px;font-size:17px;font-weight:600;color:var(--pp-mute);line-height:1.4}
+#fl-guide b{color:var(--pp-ink)}
+@media (orientation:portrait),(max-aspect-ratio:5/4){
+  header.top .brand{display:none}
+  #fl-steps{margin-left:0;height:64px}
+  #fl-steps .st{padding:0 18px 0 16px;gap:8px}
+  #fl-steps .tx small{max-width:130px}
+  #fl-steps .tx b{font-size:17px}
+  #fl-steps .n{width:30px;height:30px;font-size:16px}
+  header.top .btn{padding:0 12px}
+  #fp3-version-badge,body.pp-cover #fp3-version-badge{bottom:auto!important;top:calc(80px * var(--z,1) + 8px)!important;left:auto!important;right:8px!important}
+}
+</style>
+<script id="seum-flow-js">
+(function(){
+  var STEPS=[
+    {k:'pick', t:'집 고르기'},
+    {k:'tour', t:'실제 사진 360'},
+    {k:'design', t:'외장 꾸미기', s:'구조 · 외장재 · 지붕'},
+    {k:'site', t:'우리 땅에 놓기', s:'주소로 땅 찾기'}
+  ];
+  var cur='design';
+  function $(id){return document.getElementById(id)}
+  function has360(){var b=$('tab-tour');return !!(b&&/실제 모델하우스/.test(b.getAttribute('title')||''))}
+  function build(){
+    var hd=document.querySelector('header.top'); if(!hd||$('fl-steps')) return !!$('fl-steps');
+    var nav=document.createElement('nav'); nav.id='fl-steps'; nav.setAttribute('aria-label','상담 단계');
+    nav.innerHTML=STEPS.map(function(s,i){return '<button class="st" data-k="'+s.k+'"><span class="n">'+(i+1)+'</span><span class="tx"><b>'+s.t+'</b><small></small></span></button>'}).join('');
+    var brand=hd.querySelector('.brand'); hd.insertBefore(nav, brand?brand.nextSibling:hd.firstChild);
+    nav.addEventListener('click',function(e){var b=e.target.closest('.st'); if(b) go(b.dataset.k)});
+    // 비교·전체 화면은 더보기로
+    var pop=$('pp-more-pop'), cmp=hd.querySelector('.cmp-btn'), fs=$('fs-btn');
+    if(pop){
+      if(cmp){var c=document.createElement('button'); c.className='btn'; c.innerHTML='<span class="pp-ic">⇆</span>다른 모델과 비교'; c.onclick=function(){compareFromModel()}; pop.insertBefore(c,pop.firstChild);}
+      if(fs){fs.innerHTML='<span class="pp-ic">⛶</span>전체 화면'; pop.appendChild(fs);}
+    }
+    // 패널 위 안내, 아래 다음 단계
+    var aside=document.querySelector('main aside');
+    if(aside){
+      var g=document.createElement('div'); g.id='fl-guide'; var tabs=aside.querySelector('.tabs'); aside.insertBefore(g, tabs?tabs.nextSibling:aside.firstChild);
+      var nx=document.createElement('button'); nx.id='fl-next'; aside.appendChild(nx);
+      nx.addEventListener('click',next);
+    }
+    return true;
+  }
+  function go(k){
+    if(k==='pick'){ if(window.openPicker) openPicker(); return; }
+    if(k==='tour'&&!has360()){ if(window.setTab) setTab('tour'); return; } // 기존 안내 문구(사진 없음)를 그대로 보여 줌
+    if(window.setTab) setTab(k);
+  }
+  function next(){
+    if(cur==='tour') return go('design');
+    if(cur==='design') return go('site');
+    if(cur==='site') return window.sheetSave&&sheetSave();
+  }
+  function sync(){
+    if(!build()) return;
+    var t=$('tab-site'), r=$('tab-tour');
+    cur=(t&&t.classList.contains('on'))?'site':(r&&r.classList.contains('on'))?'tour':'design';
+    var idx={pick:0,tour:1,design:2,site:3}[cur], h=has360();
+    var py=($('mb-py')||{}).textContent||'', nm=($('mb-name')||{}).textContent||'';
+    var subs={pick:'<span class="py">'+py+'</span>'+nm, design:STEPS[2].s, site:STEPS[3].s, tour:h?'사진 있음':'이 집은 사진 없음'};
+    document.querySelectorAll('#fl-steps .st').forEach(function(b,i){
+      var k=b.dataset.k; b.classList.toggle('on',k===cur); b.classList.toggle('done',i<idx); b.classList.toggle('off',k==='tour'&&!h);
+      var sm=b.querySelector('small'); if(sm.innerHTML!==subs[k]) sm.innerHTML=subs[k];
+    });
+    var g=$('fl-guide'), nx=$('fl-next'); if(!g||!nx) return;
+    var G={tour:'<b>2단계</b> · 실제 모델하우스 안을 사진으로 둘러보세요.',
+           design:'<b>3단계</b> · 마음에 드는 구조와 외장재를 눌러 보세요. 집에 바로 입혀져요.',
+           site:'<b>4단계</b> · 주소를 넣으면 실제 땅 위에 집을 놓아 볼 수 있어요.'};
+    var gk=cur; if(g.dataset.k!==gk){ g.dataset.k=gk; g.innerHTML=G[cur]+(cur==='design'?'<button id="fl-fp" type="button">🏗 방 배치(평면도) 고쳐 보기<small>면적 계산</small></button>':'');
+      var fp=$('fl-fp'); if(fp) fp.onclick=function(){var b=$('fp3-btn'); if(b) b.click();}; }
+    var bd=$('fp3-version-badge'); if(bd&&!bd.dataset.short){ var m=(bd.textContent||'').match(/v\d+\.\d+\.\d+\S*/); if(m){bd.dataset.short=1; bd.textContent='SEUM '+m[0];} }
+    var N=cur==='tour'?['다음 단계','외장 꾸미기']:cur==='design'?['다음 단계','우리 땅에 놓기']:['마무리','상담 요약지 만들기'];
+    var want='<span><small>'+N[0]+'</small>'+N[1]+'</span><span class="ar">→</span>'; if(nx.innerHTML!==want) nx.innerHTML=want;
+  }
+  function start(){ sync(); setInterval(sync,500); }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',start); else start();
+})();
+</script>
+<!--seum-flow-end-->
+<!--seum-pro-start-->
+<style id="seum-pro">
+:root{--k:#262626;--k2:#3a3a3a;--t:#1f1f1f;--m:#7c7a75;--l:#e4e2de;--bg:#f3f2ef;--w:#fff;--g:#2f5d50}
+html body{background:var(--bg);color:var(--t)}
+/* 위쪽 줄 */
+html body header.top{background:var(--w);border-bottom:1px solid var(--l)}
+html body header.top .brand{font-size:22px;font-weight:800;letter-spacing:.32em}
+html body header.top .brand small{font-size:12.5px;font-weight:500;letter-spacing:.04em;color:var(--m);margin-top:5px}
+html body header.top .btn,html body #pp-more-btn{background:var(--w)!important;border:1px solid var(--l)!important;border-radius:6px!important;color:var(--t)!important;font-weight:600!important}
+html body header.top .btn.pri{background:var(--k)!important;border-color:var(--k)!important;color:#fff!important}
+html body #pp-more-pop{border-radius:8px;box-shadow:0 12px 40px rgba(0,0,0,.12)}
+html body #pp-more-pop .btn{border:0!important}
+/* 단계: 색 블록 대신 얇은 밑줄 탭 */
+html body #fl-steps{height:88px;margin-left:18px;gap:0}
+html body #fl-steps .st,html body #fl-steps .st:first-child,html body #fl-steps .st:last-child{clip-path:none;border-radius:0;margin:0;background:transparent;color:var(--m);padding:0 20px;border-left:1px solid var(--l);gap:12px}
+html body #fl-steps .st:first-child{border-left:0}
+html body #fl-steps .st::after{content:"";position:absolute;left:20px;right:20px;bottom:0;height:4px;background:transparent}
+html body #fl-steps .st.on{background:transparent;color:var(--t)}
+html body #fl-steps .st.on::after{background:var(--g)}
+html body #fl-steps .n{background:transparent;width:auto;height:auto;font-size:15px;font-weight:600;color:#aaa69f;letter-spacing:.04em}
+html body #fl-steps .st.on .n{background:transparent;color:var(--g)}
+html body #fl-steps .st.done .n{background:transparent;color:var(--g)}
+html body #fl-steps .tx b{font-size:19px;font-weight:700}
+html body #fl-steps .tx small,html body #fl-steps .st.on .tx small{color:var(--m)}
+html body #fl-steps .tx i{font-style:normal;display:block;font-size:11.5px;font-weight:600;letter-spacing:.14em;color:#aaa69f;margin-bottom:3px}
+html body #fl-steps .st .py,html body #fl-steps .st.on .py{background:var(--k);color:#fff;border-radius:4px}
+/* 오른쪽 패널 */
+html body aside{background:var(--w);border-left:1px solid var(--l)}
+html body #fl-guide{color:var(--m);font-weight:500;border-bottom:1px solid var(--l);padding-bottom:14px}
+html body #fl-guide b{color:var(--g);font-weight:700}
+html body #fl-next{background:var(--k);border-radius:8px}
+html body #fl-fp{border:1px solid var(--k);border-radius:6px;color:var(--t)}
+html body .slot,html body .var-sec{border-bottom:1px solid var(--l)}
+html body .chip{border-radius:4px;border-color:var(--l);color:var(--t)}
+html body .chip.cur{background:var(--k);border-color:var(--k);color:#fff}
+html body .chip.on:not(.cur){border-color:var(--k);color:var(--t)}
+html body .sw{border-radius:6px;border-color:var(--l)}
+html body .sw.on{border:2px solid var(--k);box-shadow:none}
+html body .sw em{display:none}
+html body.admin .sw em{display:block}
+html body .vc{border-radius:8px}
+html body .vc.on,html body .vc.cur{border-color:var(--k)!important;box-shadow:none!important}
+html body .vc .vc-cmp{border:1px solid var(--k);color:var(--t);border-radius:6px}
+html body .vc .vc-cmp.on{background:var(--k);color:#fff}
+html body .var-sec .vcmp{border:1px solid var(--k);color:var(--t);border-radius:6px}
+html body .tp-list button{border-radius:6px}
+html body .tp-list button.on{border-color:var(--k)}
+/* 대지 패널 */
+html body #sitepanel .sp-sec{border:0!important;border-bottom:1px solid var(--l)!important;border-radius:0!important;padding:18px 4px!important;margin:0!important}
+html body #sitepanel .sp-h .n{background:transparent!important;color:var(--g)!important;width:auto!important;font-size:16px!important}
+html body .sp-big,html body .sp-row button.pri{background:var(--k)!important;border-color:var(--k)!important;border-radius:6px!important}
+html body .sp-big.alt{background:#fff!important;color:var(--t)!important;border:1px solid var(--k)!important}
+html body #sitepanel input{border-radius:6px!important;border:1px solid #bdbab4!important}
+html body .sl-lay button,html body .v3bar button{border-radius:6px;box-shadow:0 1px 4px rgba(0,0,0,.15)}
+html body .sl-lay button.on,html body .v3bar button.on{background:var(--k)}
+/* 3D 화면 위 */
+html body #info{border-radius:8px;background:rgba(255,255,255,.94);box-shadow:none;border:1px solid rgba(0,0,0,.06)}
+html body #views{border-radius:10px;box-shadow:0 4px 18px rgba(0,0,0,.10);border:1px solid rgba(0,0,0,.05)}
+html body #views button{border-radius:6px}
+html body #views button.on{background:var(--k)}
+html body #views .bd-open{background:transparent;color:var(--t);font-weight:700}
+html body #views .bd-open::before{content:"";display:inline-block;width:0;height:0;border-left:9px solid var(--g);border-top:6px solid transparent;border-bottom:6px solid transparent;margin-right:8px;vertical-align:1px}
+/* 모델 고르기 */
+html body #picker{background:rgba(243,242,239,.98)}
+html body .pk-head h2{font-weight:700;letter-spacing:-.02em}
+html body .pk-bands button{border-radius:6px;border:1px solid var(--l);font-weight:700}
+html body .pk-bands button.on{background:var(--k);border-color:var(--k)}
+html body .pk-view,html body .pk-back{border-radius:6px;border:1px solid var(--k);color:var(--t)}
+html body .sc{border-radius:10px;border:1px solid var(--l)}
+html body .sc.cur{border-color:var(--k)}
+html body .sc .now{background:var(--k);border-radius:4px}
+html body .sc .go{color:var(--t)}
+html body .sc .cmp-add{border:1px solid var(--k);color:var(--t);border-radius:4px}
+html body .sc .cmp-add.on{background:var(--k);color:#fff}
+html body .sc .s360{border-radius:4px}
+html body .vtag{border-radius:6px}
+html body .vtag:hover{background:var(--k)}
+html body .vtag .v360{background:var(--g);border-radius:3px}
+html body .vil-btns button{border-radius:6px}
+/* 첫 화면 */
+html body #home h1{font-weight:700;letter-spacing:.06em}
+html body .hm-start{border-radius:6px;font-weight:700}
+html body .hm-pys button{border-radius:6px;border-width:1px}
+html body .hm-help{border-radius:6px!important}
+/* 비교·요약지 */
+html body .cp-hb button,html body .cp-ctl button{border-radius:6px}
+html body .cp-ctl button.on{background:var(--k);border-color:var(--k)}
+html body #tip{border-radius:8px!important;background:rgba(30,30,30,.92)!important}
+</style>
+<script id="seum-pro-js">
+(function(){
+  var EN={pick:'CHOOSE',tour:'REAL 360',design:'FINISHES',site:'SITE'};
+  var PIC=/^[\u2190-\u2BFF\u2600-\u27BF\uFE0F\u200D]|^\uD83C[\uDC00-\uDFFF]|^\uD83D[\uDC00-\uDFFF]|^\uD83E[\uDD00-\uDFFF]/;
+  function stripEmoji(root){
+    (root||document).querySelectorAll('button,label.btn').forEach(function(b){
+      if(b.dataset.proE) return; b.dataset.proE=1;
+      var n=b.firstChild; if(!n||n.nodeType!==3) return; var t=n.nodeValue.replace(/^\s+/,''); var c=0;
+      while(PIC.test(t)&&c<4){ t=t.replace(PIC,''); c++; }
+      var rest=t.replace(/^\s+/,''); if(c&&rest.length>1){ n.nodeValue=rest; }
+    });
+  }
+  function tick(){
+    document.querySelectorAll('#fl-steps .st').forEach(function(b){ var tx=b.querySelector('.tx'); if(tx&&!tx.querySelector('i')){ var i=document.createElement('i'); i.textContent=EN[b.dataset.k]||''; tx.insertBefore(i,tx.firstChild);} });
+    document.querySelectorAll('#fl-steps .n').forEach(function(n){ if(/^\d$/.test(n.textContent)) n.textContent='0'+n.textContent; });
+    var sm=document.querySelector('header.top .brand small'); if(sm&&/MVP/.test(sm.textContent)) sm.textContent='세움디자인하우징 · Modular Home Studio';
+    var fp=document.getElementById('fl-fp'); if(fp&&/🏗/.test(fp.textContent)) fp.firstChild.nodeValue=fp.firstChild.nodeValue.replace(/🏗\s*/,'');
+    stripEmoji(document);
+  }
+  function go(){ tick(); setInterval(tick,600); }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',go); else go();
+})();
+</script>
+<!--seum-pro-end-->
 </body></html>
