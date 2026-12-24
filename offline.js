@@ -40,9 +40,18 @@
   }
   async function download(cache, f) {
     var url = base + f.path.split('/').map(encodeURIComponent).join('/') + '?__get=' + f.sha;
-    var r = await fetch(url, { cache: 'no-store' });
-    if (!r.ok) throw new Error(f.path + ' ' + r.status);
-    var buf = await r.arrayBuffer();
+    var buf;
+    for (var n = 1; ; n++) {   // 잠깐 끊긴 것은 바로 다시 받는다
+      try {
+        var r = await fetch(url, { cache: 'no-store' });
+        if (!r.ok) throw new Error(f.path + ' ' + r.status);
+        buf = await r.arrayBuffer();
+        break;
+      } catch (e) {
+        if (n >= 4 || !navigator.onLine) throw e;
+        await new Promise(function (ok) { setTimeout(ok, n * 1000); });
+      }
+    }
     // 사이트에 아직 옛 파일이 있으면(올리는 중) 지문이 달라 저장하지 않고 다음에 다시 받는다
     if (await gitSha(buf) !== f.sha) throw new Error(f.path + ' 아직 올리는 중');
     var parts = [buf];
@@ -108,16 +117,16 @@
     emit({ state: first ? 'ready' : 'updated', first: first });
   }
 
-  var timer = 0;
+  var timer = 0, fails = 0;
   function later(ms) { clearTimeout(timer); timer = setTimeout(run, ms); }
   function run() {
     clearTimeout(timer);
     return navigator.locks.request('seum-offline', function () { return sync(); })
-      .then(function () { later(60 * 60 * 1000); })
+      .then(function () { fails = 0; later(60 * 60 * 1000); })
       .catch(function (e) {
         console.info('[offline]', e && e.message);
         emit({ state: 'waiting', online: navigator.onLine });
-        later(5 * 60 * 1000);
+        later(Math.min(5 * 60 * 1000, 20000 * Math.pow(2, fails++)));
       });
   }
   async function enable() {

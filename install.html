@@ -45,7 +45,7 @@ button:disabled{background:#8a8a8a;cursor:default}
     if(s.state==='loading'){var p=Math.floor(s.done/s.total*100);$('bar').firstChild.style.width=p+'%';$('msg').textContent='받는 중 '+p+'% · 이 창을 닫지 말아 주세요';}
     else if(s.state==='ready'||s.state==='updated'){done=true;$('bar').firstChild.style.width='100%';$('msg').textContent='다 됐어요. 이제 인터넷 없이도 열려요.';$('open').hidden=false;if($('go').disabled)$('go').hidden=true;if(!ask)manual();}
     else if(s.state==='nospace')$('msg').textContent='저장 공간이 모자라요. 약 '+Math.ceil(s.need/1e6)+'MB를 비워 주세요.';
-    else if(s.state==='waiting'&&!done)$('msg').textContent=s.online?'잠시 멈췄어요. 5분 안에 이어서 받아요.':'인터넷이 끊겼어요. 연결되면 이어서 받아요.';
+    else if(s.state==='waiting'&&!done)$('msg').textContent=s.online?'잠시 멈췄어요. 곧 이어서 받아요.':'인터넷이 끊겼어요. 연결되면 이어서 받아요.';
   });
   window.addEventListener('online',function(){if(!done&&O.installed())O.start();});
   $('go').onclick=function(){
