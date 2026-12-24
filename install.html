@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ko" data-install><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>세움 3D 상담 설치</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="fonts/pretendard/pretendardvariable-dynamic-subset.css">
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#fff;color:#262626;font:18px/1.6 "Pretendard Variable",Pretendard,"Malgun Gothic",sans-serif;word-break:keep-all}
+main{width:min(620px,100%);padding:32px 24px}
+h1{font-size:36px;line-height:1.25;margin:0 0 12px;letter-spacing:-.02em}p{margin:0 0 20px;color:#555}
+button,a.btn{display:block;width:100%;font:inherit;font-size:22px;font-weight:700;text-align:center;text-decoration:none;padding:20px;border:0;border-radius:4px;background:#262626;color:#fff;cursor:pointer}
+button:disabled{background:#8a8a8a;cursor:default}
+#bar{height:10px;background:#e8e8e8;border-radius:5px;overflow:hidden;margin:26px 0 10px}#bar i{display:block;height:100%;width:0;background:#262626;transition:width .3s}
+#msg{font-weight:600;color:#262626;min-height:1.6em;margin-bottom:20px}
+#manual{border-top:1px solid #ddd;padding-top:20px;margin-top:8px}#manual ol{margin:8px 0 0;padding-left:1.3em}
+[hidden]{display:none!important}
+</style></head><body><main>
+<h1>세움 3D 상담 설치</h1>
+<p>한 번만 설치하면 인터넷 없이도 열리고, 새 모델은 인터넷에 연결될 때 스스로 받아요. 처음 받는 용량은 약 <span id="mb">265</span>MB예요.</p>
+<button id="go">설치하기</button>
+<div id="prog" hidden><div id="bar"><i></i></div><div id="msg" role="status"></div></div>
+<a class="btn" id="open" href="./" hidden>상담 화면 열기</a>
+<div id="manual" hidden><b>바탕화면에 아이콘 만들기</b><ol id="how"></ol></div>
+</main>
+<script src="offline.js"></script>
+<script>
+(function(){
+  var $=function(i){return document.getElementById(i)}, O=window.SeumOffline, ask=null, done=false, added=false;
+  function manual(){
+    if(added) return;
+    var edge=/Edg\//.test(navigator.userAgent);
+    var li=/iPad|iPhone|Android/.test(navigator.userAgent)||(/Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1)
+      ? ['<a href="guide.html">태블릿 설치 안내</a>를 따라 홈 화면에 추가해 주세요.']
+      : edge ? ['오른쪽 위 점 세 개(⋯)를 눌러요.','앱 → 이 사이트를 앱으로 설치를 눌러요.']
+      : ['오른쪽 위 점 세 개(⋮)를 눌러요.','전송, 저장, 공유 → 페이지를 앱으로 설치를 눌러요.'];
+    $('how').innerHTML=li.map(function(t){return '<li>'+t+'</li>'}).join(''); $('manual').hidden=false;
+  }
+  window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();ask=e;$('manual').hidden=true;
+    if($('go').disabled&&!added){$('go').hidden=false;$('go').disabled=false;$('go').textContent='바탕화면에 아이콘 만들기'}});
+  window.addEventListener('appinstalled',function(){added=true;ask=null;$('manual').hidden=true;$('go').hidden=true;});
+  if(!O||!O.supported){
+    $('prog').hidden=false; $('msg').textContent='이 브라우저에서는 설치할 수 없어요. 크롬이나 엣지로 이 주소를 열어 주세요.'; $('go').disabled=true; return;
+  }
+  O.on(function(s){
+    $('prog').hidden=false;
+    if(s.state==='loading'){var p=Math.floor(s.done/s.total*100);$('bar').firstChild.style.width=p+'%';$('msg').textContent='받는 중 '+p+'% · 이 창을 닫지 말아 주세요';}
+    else if(s.state==='ready'||s.state==='updated'){done=true;$('bar').firstChild.style.width='100%';$('msg').textContent='다 됐어요. 이제 인터넷 없이도 열려요.';$('open').hidden=false;if($('go').disabled)$('go').hidden=true;if(!ask)manual();}
+    else if(s.state==='nospace')$('msg').textContent='저장 공간이 모자라요. 약 '+Math.ceil(s.need/1e6)+'MB를 비워 주세요.';
+    else if(s.state==='waiting'&&!done)$('msg').textContent=s.online?'잠시 멈췄어요. 5분 안에 이어서 받아요.':'인터넷이 끊겼어요. 연결되면 이어서 받아요.';
+  });
+  window.addEventListener('online',function(){if(!done&&O.installed())O.start();});
+  $('go').onclick=function(){
+    $('prog').hidden=false; if(!done&&!$('msg').textContent)$('msg').textContent='준비하는 중이에요';
+    O.start().catch(function(){$('msg').textContent='설치를 시작하지 못했어요. 창을 새로 고친 뒤 다시 눌러 주세요.';});
+    $('go').disabled=true; $('go').textContent='설치하는 중';
+    if(ask){var a=ask;ask=null;a.prompt();a.userChoice.then(function(c){if(c.outcome!=='accepted')manual();});}
+  };
+})();
+</script></body></html>
