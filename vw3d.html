@@ -25,7 +25,7 @@ window.onerror=(m)=>LOG('오류: '+m);
 // 2D 배치 페이지에서 넘어온 값 (#{"lat":..,"lon":..,"ang":..,"ring":[[lat,lon],..]})
 let P={lat:37.5917,lon:127.0166,ang:0,ring:[]};
 try{if(location.hash.length>2)P=Object.assign(P,JSON.parse(decodeURIComponent(location.hash.slice(1))));}catch(e){LOG('위치값 오류')}
-let OFF=0,HOUR=15;
+let OFF=90,HOUR=15;
 const ST=()=>{if(!P.tv)parent.postMessage({type:'vw-state',s:{ang:P.ang,off:OFF,lb:LB,h:HOUR}},'*');};   // 모델 축 보정(도)
 let map,C,V,ent=null;
 function start(){
@@ -76,11 +76,29 @@ async function groundIt(){
     last=h; gH=h;
   }
   if(!C.HeightReference){ent.position=C.Cartesian3.fromDegrees(P.lon,P.lat,gH);}
+  seat();let k=0;const iv=setInterval(()=>{seat();if(++k>14)clearInterval(iv);},1000);   // 땅이 자세히 올라오면 높이를 다시 맞춤
   ent.orientation=ori();ent.show=true;LOG('지면 높이 '+gH.toFixed(1)+'m (해발 기준 아님, 지도 기준)');lookHouse();
+}
+// 집이 놓인 자리에서 가장 높은 땅에 바닥을 맞추고, 낮은 쪽은 기초로 받친다
+let FND=null,SEAT='';
+function seat(){
+  if(!ent||!P.w||!V.scene.globe.getHeight)return;
+  const t=P.ang*Math.PI/180,c=Math.cos(t),s=Math.sin(t),hs=[];
+  for(let i=0;i<=4;i++)for(let j=0;j<=4;j++){const a=(i/4-.5)*P.w,b=(j/4-.5)*P.h;
+    const h=V.scene.globe.getHeight(C.Cartographic.fromDegrees(P.lon+(a*c+b*s)/(111320*Math.cos(P.lat*Math.PI/180)),P.lat+(-a*s+b*c)/110540));
+    if(h!=null&&isFinite(h))hs.push(h);}
+  if(hs.length<15)return;
+  const hi=Math.max(...hs),lo=Math.min(...hs),key=[hi.toFixed(2),lo.toFixed(2),P.ang].join();
+  if(key===SEAT)return;SEAT=key;gH=hi+.05;
+  if(C.HeightReference)ent.model.heightReference=C.HeightReference.NONE;
+  ent.position=C.Cartesian3.fromDegrees(P.lon,P.lat,gH);ent.orientation=ori();
+  if(FND){V.entities.remove(FND);FND=null;}
+  const H=gH-lo+.5,pos=C.Cartesian3.fromDegrees(P.lon,P.lat,gH-.03-H/2);
+  try{FND=V.entities.add({position:pos,orientation:C.Transforms.headingPitchRollQuaternion(pos,new C.HeadingPitchRoll(t,0,0)),box:{dimensions:new C.Cartesian3(P.w*.92,P.h*.92,H),material:C.Color.fromCssColorString('#b9b5ad')}});}catch(e){}
 }
 function ori(){const pos=C.Cartesian3.fromDegrees(P.lon,P.lat,gH);return C.Transforms.headingPitchRollQuaternion(pos,new C.HeadingPitchRoll(C.Math.toRadians(P.ang+OFF),0,0));}
 window.bright=(d)=>{LB=Math.max(0.6,Math.min(5,LB+d));if(ent&&ent.model)ent.model.lightColor=new C.Cartesian3(LB,LB*0.98,LB*0.94);LOG('집 밝기 '+LB.toFixed(1));ST();};
-window.rot=(d)=>{P.ang=(P.ang+d+360)%360;if(ent)ent.orientation=ori();ST();};
+window.rot=(d)=>{P.ang=(P.ang+d+360)%360;if(ent)ent.orientation=ori();seat();ST();};
 window.fixAxis=(d)=>{OFF=(OFF+d+360)%360;if(ent)ent.orientation=ori();LOG('축 보정 '+OFF+'°');ST();};
 window.lookHouse=()=>{if(!ent||(P.tv&&TGT))return;
   const dN=-34,dE=-12,up=24;   // 집 기준 남쪽 34m, 서쪽 12m, 위 24m
@@ -109,7 +127,7 @@ function dualHook(){
   parent.postMessage({type:'vw-need'},'*');
 }
 function setState(s){if(!s)return;let ch=false;
-  if(s.off!=null&&s.off!==OFF){OFF=s.off;ch=true;}if(s.ang!=null&&s.ang!==P.ang){P.ang=s.ang;ch=true;}if(ch&&ent)ent.orientation=ori();
+  if(s.off!=null&&s.off!==OFF){OFF=s.off;ch=true;}if(s.ang!=null&&s.ang!==P.ang){P.ang=s.ang;ch=true;}if(ch&&ent){ent.orientation=ori();seat();}
   if(s.lb!=null&&s.lb!==LB){LB=s.lb;if(ent&&ent.model)ent.model.lightColor=new C.Cartesian3(LB,LB*0.98,LB*0.94);}
   if(s.h!=null&&s.h!==HOUR)sunAt(s.h);}
 window.addEventListener('message',(e)=>{const d=e.data||{};
