@@ -18,7 +18,8 @@
 
   function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function installed() {
-    return get(FLAG) === '1' || navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+    return get(FLAG) === '1' || /[?&]app=1\b/.test(location.search) ||   // USB 설치 파일이 만든 바로가기
+       navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
   }
   function emit(s, remote) {
     listeners.forEach(function (f) { f(s); });
