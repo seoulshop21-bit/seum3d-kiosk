@@ -163,26 +163,49 @@
     place();
   }
   /* 상담 중에는 안 보이고 첫 화면에서만 보인다 */
+  function atHome() {
+    var h = document.getElementById('home');
+    return !!h && getComputedStyle(h).display !== 'none' && !h.classList.contains('out');
+  }
   function place() {
     if (!pill) return;
-    var h = document.getElementById('home');
-    var home = h && getComputedStyle(h).display !== 'none' && !h.classList.contains('out');
+    var home = atHome();
     pill.style.display = pill.dataset.on && home ? 'flex' : 'none';
   }
   setInterval(place, 1000);
+  /* 새 내용을 받았으면 첫 화면에서 20초 동안 아무도 안 만질 때 스스로 바꾼다 (상담 중에는 절대 안 바꿈) */
+  var touched = Date.now(), waiting = 0;
+  ['pointerdown', 'pointermove', 'keydown', 'wheel'].forEach(function (n) {
+    window.addEventListener(n, function () { touched = Date.now(); }, { passive: true, capture: true });
+  });
+  function autoApply() {
+    if (waiting) return;
+    waiting = setInterval(function () {
+      if (atHome() && Date.now() - touched > 20000 && !document.querySelector('dialog[open]')) { clearInterval(waiting); location.reload(); }
+    }, 2000);
+  }
   listeners.push(function (s) {
     if (s.state === 'loading' && s.first) show('이 컴퓨터에 저장하는 중 ' + Math.floor(s.done / s.total * 100) + '%');
     else if (s.state === 'ready' && s.first) show('저장이 끝났어요. 이제 인터넷 없이도 열려요', null, 8000);
-    else if (s.state === 'updated') show('새 내용을 받았어요', '지금 적용');
+    else if (s.state === 'updated') { show('새 내용을 받았어요', '지금 적용'); autoApply(); }
     else if (s.state === 'nospace') show('저장 공간이 모자라요. 약 ' + Math.ceil(s.need / 1e6) + 'MB가 필요해요', null, 15000);
     else if (s.state === 'waiting' && pill && !/새 내용/.test(pill.textContent)) { pill.dataset.on = ''; place(); }
   });
   if (local) {   // 받는 일은 프로그램이 하고, 여기서는 다 받았는지만 물어본다
     var told = false, ask = function () {
       fetch('__seum/status', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (s) {
-        if (s.updated && !told) { told = true; emit({ state: 'updated' }, true); }
+        if (s.updated) fresh();
       }).catch(function () {});
     };
+    var fresh = function () { if (!told) { told = true; emit({ state: 'updated' }, true); } };
+    // 창을 여러 개 열어 둔 경우: 이 창의 판이 저장된 판과 다른지 직접 견준다
+    var mine = null, tag = function () {
+      fetch('./', { method: 'HEAD', cache: 'no-store' }).then(function (r) {
+        var t = r.headers.get('ETag'); if (!t) return;
+        if (!mine) mine = t; else if (t !== mine) fresh();
+      }).catch(function () {});
+    };
+    tag(); setInterval(tag, 5 * 60 * 1000);
     ask(); setInterval(ask, 30000);
     return;
   }
