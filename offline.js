@@ -169,7 +169,7 @@
   }
   function place() {
     if (!pill) return;
-    var home = atHome();
+    var home = atHome() && !dual();
     pill.style.display = pill.dataset.on && home ? 'flex' : 'none';
   }
   setInterval(place, 1000);
@@ -178,10 +178,11 @@
   ['pointerdown', 'pointermove', 'keydown', 'wheel'].forEach(function (n) {
     window.addEventListener(n, function () { touched = Date.now(); }, { passive: true, capture: true });
   });
+  function dual() { return /role-(control|display)/.test(document.documentElement.className); }   // TV와 나눠 쓰는 중
   function autoApply() {
     if (waiting) return;
     waiting = setInterval(function () {
-      if (atHome() && Date.now() - touched > 20000 && !document.querySelector('dialog[open]')) { clearInterval(waiting); location.reload(); }
+      if (atHome() && !dual() && Date.now() - touched > 20000 && !document.querySelector('dialog[open]')) { clearInterval(waiting); location.reload(); }
     }, 2000);
   }
   listeners.push(function (s) {
