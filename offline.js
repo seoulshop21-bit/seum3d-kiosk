@@ -8,7 +8,7 @@
   var TREE = 'https://api.github.com/repos/seoulshop21-bit/seum3d-kiosk/git/trees/gh-pages?recursive=1';
   var base = new URL('./', location.href).href;
   var POINTER = base + '__offline/current.json';
-  var SKIP = /^(\.|README|preview|media\/intro\.mp4$)/;
+  var SKIP = /^(\.|README|preview|setup\/|media\/intro\.mp4$)/;
   var TAG = '<script src="offline.js" async></script>';
   var TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8',
     json: 'application/json', webmanifest: 'application/manifest+json', png: 'image/png', jpg: 'image/jpeg',
@@ -139,7 +139,8 @@
     start: function () { return enable().then(run); } };
 
   /* ---- 상담 화면 안에서만: 조용한 안내 + 자동 확인 ---- */
-  if (!supported || document.documentElement.hasAttribute('data-install') || !installed()) return;
+  var local = location.hostname === '127.0.0.1' && +location.port >= 47321 && +location.port <= 47329;   // USB로 깐 프로그램
+  if (!local && (!supported || document.documentElement.hasAttribute('data-install') || !installed())) return;
   var pill, hideT;
   function show(text, btn, ms) {
     if (!pill) {
@@ -176,6 +177,15 @@
     else if (s.state === 'nospace') show('저장 공간이 모자라요. 약 ' + Math.ceil(s.need / 1e6) + 'MB가 필요해요', null, 15000);
     else if (s.state === 'waiting' && pill && !/새 내용/.test(pill.textContent)) { pill.dataset.on = ''; place(); }
   });
+  if (local) {   // 받는 일은 프로그램이 하고, 여기서는 다 받았는지만 물어본다
+    var told = false, ask = function () {
+      fetch('__seum/status', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (s) {
+        if (s.updated && !told) { told = true; emit({ state: 'updated' }, true); }
+      }).catch(function () {});
+    };
+    ask(); setInterval(ask, 30000);
+    return;
+  }
   enable().then(function () { later(8000); }, function (e) { console.info('[offline]', e && e.message); });
   window.addEventListener('online', function () { later(3000); });
 })();

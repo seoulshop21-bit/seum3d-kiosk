@@ -6927,7 +6927,7 @@ function fp3SendFinishAssets() {
     if(D&&D.set&&!HTMLIFrameElement.prototype.__seumVW){
       HTMLIFrameElement.prototype.__seumVW=1;
       Object.defineProperty(HTMLIFrameElement.prototype,'srcdoc',{configurable:true,enumerable:D.enumerable,get:D.get,set:function(v){
-        if(location.protocol==='https:' && this.classList && this.classList.contains('sl-vwf') && typeof v==='string'){
+        if(/^https?:$/.test(location.protocol) && this.classList && this.classList.contains('sl-vwf') && typeof v==='string'){
           var m=v.match(/webglMapInit\.js\.do\?version=3\.0&apiKey=([^"&]+)/);
           this.src='vw3d.html?key='+encodeURIComponent(m?m[1]:''); return;
         }
