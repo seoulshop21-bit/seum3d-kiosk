@@ -178,11 +178,12 @@
   ['pointerdown', 'pointermove', 'keydown', 'wheel'].forEach(function (n) {
     window.addEventListener(n, function () { touched = Date.now(); }, { passive: true, capture: true });
   });
+  function resumable() { var r = document.getElementById('hm-resume'); return !!r && !r.hidden; }   // '보던 집 이어서 보기'가 떠 있는 동안은 기다린다
   function dual() { return /role-(control|display)/.test(document.documentElement.className); }   // TV와 나눠 쓰는 중
   function autoApply() {
     if (waiting) return;
     waiting = setInterval(function () {
-      if (atHome() && !dual() && Date.now() - touched > 20000 && !document.querySelector('dialog[open]')) { clearInterval(waiting); location.reload(); }
+      if (atHome() && !dual() && !resumable() && Date.now() - touched > 20000 && !document.querySelector('dialog[open]')) { clearInterval(waiting); location.reload(); }
     }, 2000);
   }
   listeners.push(function (s) {
